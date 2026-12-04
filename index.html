@@ -1,0 +1,2504 @@
+<!DOCTYPE html>
+<html lang="si" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SmartPDF Focus — සිංහල PDF Reader, Unified Search & OCR</title>
+
+  <!-- Google Fonts: Inter + Noto Sans Sinhala -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Noto Sans Sinhala', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          keyframes: {
+            activeMatchPulse: {
+              '0%, 100%': {
+                boxShadow: '0 0 0 2px rgba(255, 107, 0, 0.98), 0 0 14px rgba(255, 107, 0, 0.78)',
+              },
+              '50%': {
+                boxShadow: '0 0 0 4px rgba(255, 145, 50, 0.98), 0 0 22px rgba(255, 107, 0, 0.95)',
+              },
+            },
+          },
+          animation: {
+            activeMatchPulse: 'activeMatchPulse 1.2s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- PDF.js v3.11.174 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- pdf-lib v1.17.1 for Exporting Edited PDFs & Demo PDF -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased h-[100dvh] flex flex-col overflow-hidden selection:bg-indigo-500/30">
+
+  <!-- Hidden Global Multi-PDF File Input -->
+  <input id="globalFileInput" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
+
+  <!-- ==================== 1. COMPACT SINGLE-ROW TOP BAR ==================== -->
+  <header class="shrink-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 px-2 sm:px-3.5 py-2 shadow-sm">
+    <div class="max-w-5xl mx-auto flex items-center gap-2">
+      <!-- Left: Hamburger Menu Button -->
+      <button id="menuBtn" type="button" aria-label="මෙනුව"
+        class="w-11 h-11 shrink-0 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200/80 dark:border-slate-700/80 transition cursor-pointer"
+        title="මෙනුව (Saved PDFs, OCR, Edit & Settings)">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+
+      <!-- Center: LARGE, Spacious Search Input -->
+      <div class="relative flex-1 min-w-0">
+        <svg class="w-5 h-5 text-indigo-500 dark:text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+        </svg>
+        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
+          placeholder="වචනයක් හෝ වචන කිහිපයක් සොයන්න..."
+          class="w-full min-h-[44px] py-2 pl-11 pr-10 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-300/90 dark:border-slate-700/90 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/25 outline-none text-[16px] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition" />
+        <button id="clearSearchBtn" type="button" aria-label="Clear search"
+          class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Right: Prominent Blue '+' Add PDF Button -->
+      <button id="topAddPdfBtn" type="button" aria-label="අලුත් PDF එකක් එක් කරන්න"
+        class="w-11 h-11 shrink-0 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white flex items-center justify-center shadow-md shadow-blue-600/25 transition cursor-pointer"
+        title="අලුත් PDF එකක් එක් කරන්න">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Compact OCR Live Progress Strip -->
+    <div id="ocrProgressBar" class="hidden mt-2 max-w-5xl mx-auto px-3 py-2 rounded-2xl bg-violet-100 dark:bg-violet-950/90 border border-violet-300 dark:border-violet-700/60 flex items-center justify-between gap-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span id="ocrStatusText" class="text-violet-900 dark:text-violet-200 font-semibold truncate">Deep Scan (Sinhala + English OCR)...</span>
+          <span id="ocrPercentText" class="text-indigo-700 dark:text-cyan-300 font-bold ml-2">0%</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-violet-200 dark:bg-slate-800 overflow-hidden">
+          <div id="ocrFill" class="h-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+      <button id="cancelOcrBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-500/40 cursor-pointer shrink-0">
+        නවත්වන්න
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 2. MAIN PDF VIEWPORT (ZERO LEFT-EDGE CLIPPING) ==================== -->
+  <main id="viewerContainer" class="flex-1 overflow-y-auto overflow-x-auto bg-slate-200/80 dark:bg-slate-950 relative scroll-smooth">
+
+    <!-- Welcome / Empty Screen -->
+    <div id="welcomeScreen" class="min-h-full flex items-center justify-center p-4 sm:p-6">
+      <div id="dropZone"
+        class="w-full max-w-lg rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-400 bg-white/95 dark:bg-slate-900/90 backdrop-blur-md p-6 sm:p-8 text-center shadow-2xl transition">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+        </div>
+
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-1.5">
+          SmartPDF Focus
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
+          සිංහල හා ඉංග්‍රීසි PDF වල වචන එකක් හෝ කිහිපයක් (උදා: "නිෂ්පාදන සාධක", "ආර්ථික ක්‍රියා") තියෙන හැම තැනක්ම හොයාගෙන Highlight කරන්න. (100% Free • Local DB)
+        </p>
+
+        <div class="flex flex-col gap-3">
+          <button id="welcomeOpenBtn" type="button"
+            class="w-full min-h-[48px] py-3 px-5 rounded-2xl text-sm font-bold bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white shadow-lg shadow-blue-600/30 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>+ PDF ගොනුවක් තෝරන්න (Open PDF)</span>
+          </button>
+
+          <button id="welcomeDemoBtn" type="button"
+            class="w-full min-h-[46px] py-2.5 px-5 rounded-2xl text-sm font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-[0.98] text-indigo-700 dark:text-indigo-300 border border-slate-200 dark:border-slate-700 transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>🧪 සිංහල Demo PDF Load කරන්න</span>
+          </button>
+        </div>
+
+        <!-- Quick Access to Saved PDFs on Welcome Screen -->
+        <div id="welcomeSavedSection" class="hidden mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-left">
+          <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">සුරැකි PDF ගොනු (Saved PDFs)</h2>
+          <div id="welcomeSavedList" class="space-y-2 max-h-44 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-Page PDF Stack (block container so zoomed pages NEVER clip left edge) -->
+    <div id="pagesWrapper" class="hidden py-3 px-2 sm:px-4 pb-28"></div>
+  </main>
+
+  <!-- ==================== 3. FLOATING BOTTOM SEARCH NAVIGATOR ==================== -->
+  <div id="matchNavBar"
+    class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md bg-slate-900/95 text-white backdrop-blur-xl border border-slate-700/80 rounded-2xl px-3 py-2 shadow-2xl shadow-black/50"
+    style="margin-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="flex items-center justify-between gap-2">
+      <!-- Left: Counter, Page & Fallback Mode Pill -->
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="navCounterBadge" class="px-2.5 py-0.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-bold shrink-0">
+            0 / 0
+          </span>
+          <span id="navPageBadge" class="text-xs text-slate-300 font-medium truncate">
+            පිටුව -
+          </span>
+        </div>
+        <span id="navModePill" class="hidden mt-1 self-start text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/35">
+          ආසන්න ගැළපීම්
+        </span>
+      </div>
+
+      <!-- Right: 0-Match Deep Scan CTA OR ▲ / ▼ / ≡ Controls -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="navDeepScanBtn" type="button"
+          class="hidden px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-95 text-white text-xs font-bold transition cursor-pointer">
+          🔍 Deep Scan
+        </button>
+
+        <div id="navSkipControls" class="flex items-center gap-1.5">
+          <button id="prevMatchBtn" type="button" disabled aria-label="පෙර තැන"
+            class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 text-white flex items-center justify-center border border-slate-700 transition cursor-pointer"
+            title="පෙර තැන (Shift+Enter)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+            </svg>
+          </button>
+
+          <button id="nextMatchBtn" type="button" disabled aria-label="ඊළඟ තැන"
+            class="w-11 h-11 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-35 active:scale-95 text-white flex items-center justify-center shadow-md shadow-blue-600/30 transition cursor-pointer"
+            title="ඊළඟ තැන (Enter)">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+
+          <button id="toggleMatchListBtn" type="button" disabled aria-label="සියලුම ප්‍රතිඵල"
+            class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-35 active:scale-95 text-slate-200 flex items-center justify-center border border-slate-700 transition cursor-pointer"
+            title="ප්‍රතිඵල ලැයිස්තුව">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. SLIDE-UP MATCH LIST SHEET ==================== -->
+  <div id="matchSheetBackdrop" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-30"></div>
+  <section id="matchListSheet"
+    class="fixed inset-x-0 bottom-0 z-40 max-w-xl mx-auto bg-white dark:bg-slate-900 border-t border-x border-slate-200 dark:border-slate-800 rounded-t-3xl shadow-2xl transform translate-y-full transition-transform duration-200 ease-out flex flex-col max-h-[65dvh]">
+    <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+      <div>
+        <h2 id="matchSheetTitle" class="text-sm font-bold text-slate-900 dark:text-white">සෙවුම් ප්‍රතිඵල</h2>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">ඕනෑම ප්‍රතිඵලයක් ඔබා කෙළින්ම එතැනට යන්න</p>
+      </div>
+      <button id="closeMatchSheetBtn" type="button" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div id="matchSheetBody" class="flex-1 overflow-y-auto p-3 space-y-2 pb-6"></div>
+  </section>
+
+  <!-- ==================== 5. FLOATING EDIT TOOLBAR ==================== -->
+  <div id="floatingEditBar"
+    class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 max-w-[96vw] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-300 dark:border-slate-700 rounded-2xl px-2.5 py-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5">
+    <button data-tool="view" class="edit-tool-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white transition cursor-pointer">Scroll</button>
+    <button data-tool="highlight" class="edit-tool-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer">Highlight</button>
+    <button data-tool="pen" class="edit-tool-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer">Pen</button>
+    <button data-tool="text" class="edit-tool-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer">Text</button>
+    <input id="editColorPicker" type="color" value="#facc15" class="w-8 h-8 rounded-lg bg-transparent border-0 cursor-pointer" title="පාට තෝරන්න" />
+    <button id="undoEditBtn" type="button" class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">Undo</button>
+    <button id="saveEditedPdfBtn" type="button" class="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+      Save PDF
+    </button>
+    <button id="closeEditBarBtn" type="button" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-500 flex items-center justify-center transition cursor-pointer" title="Edit Mode වසන්න">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ==================== 6. SLIDE-OUT SIDE MENU DRAWER ==================== -->
+  <div id="drawerBackdrop" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40"></div>
+  <aside id="sideDrawer"
+    class="fixed inset-y-0 left-0 z-50 w-[335px] max-w-[88vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full transition-transform duration-200 ease-out shadow-2xl">
+
+    <!-- Drawer Header -->
+    <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-md shrink-0">
+          S
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white truncate leading-tight">SmartPDF Focus</h2>
+          <p id="drawerViewSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">සුරැකි PDF ගොනු</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Settings Gear Button -->
+        <button id="settingsToggleBtn" type="button" aria-label="Settings"
+          class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          title="සැකසුම් (Settings)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+        <!-- Close Drawer -->
+        <button id="closeDrawerBtn" type="button" aria-label="වසන්න"
+          class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- === MAIN MENU VIEW === -->
+    <div id="drawerLibraryView" class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+      <!-- 1. Prominent Add PDF Button -->
+      <button id="drawerAddPdfBtn" type="button"
+        class="w-full min-h-[46px] py-3 px-4 rounded-2xl text-sm font-bold bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 cursor-pointer shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>+ අලුත් PDF එකක් Add කරන්න</span>
+      </button>
+
+      <!-- 2. Saved PDFs List -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-slate-600 dark:text-slate-300">සුරැකි PDF ගොනු (Saved PDFs)</h3>
+          <span id="savedCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300">0</span>
+        </div>
+
+        <div id="savedPdfList" class="space-y-2">
+          <p class="text-xs text-slate-400 text-center py-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-dashed border-slate-200 dark:border-slate-800">
+            තවම PDF ගොනු Save වෙලා නැහැ.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. Tools Section -->
+      <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">මෙවලම් (Tools)</h3>
+
+        <button id="drawerScanPageBtn" type="button" disabled
+          class="w-full min-h-[44px] py-2.5 px-3.5 rounded-2xl text-xs font-bold bg-violet-500/15 hover:bg-violet-500/25 disabled:opacity-40 disabled:cursor-not-allowed text-violet-700 dark:text-violet-300 border border-violet-500/30 flex items-center gap-2.5 transition cursor-pointer">
+          <span>🔍</span>
+          <span>මේ පිටුව Deep Scan (OCR)</span>
+        </button>
+
+        <button id="drawerScanAllBtn" type="button" disabled
+          class="w-full min-h-[44px] py-2.5 px-3.5 rounded-2xl text-xs font-bold bg-indigo-500/15 hover:bg-indigo-500/25 disabled:opacity-40 disabled:cursor-not-allowed text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 flex items-center gap-2.5 transition cursor-pointer">
+          <span>📄</span>
+          <span>මුළු PDF එකම Deep Scan</span>
+        </button>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+          <div class="flex items-center gap-2.5">
+            <span>✏️</span>
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">Edit Mode</span>
+          </div>
+          <input id="editModeToggle" type="checkbox" disabled class="w-5 h-5 accent-blue-600 rounded cursor-pointer" />
+        </label>
+
+        <button id="drawerDemoBtn" type="button"
+          class="w-full min-h-[44px] py-2.5 px-3.5 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-indigo-700 dark:text-indigo-300 border border-slate-200 dark:border-slate-700 flex items-center gap-2.5 transition cursor-pointer">
+          <span>🧪</span>
+          <span>සිංහල Demo PDF Load කරන්න</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- === SETTINGS VIEW (OPENED VIA ⚙️ ICON) === -->
+    <div id="drawerSettingsView" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
+      <button id="backToLibraryBtn" type="button"
+        class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 transition cursor-pointer">
+        <span>← ආපසු (Saved PDFs වෙත)</span>
+      </button>
+
+      <!-- Font Size Slider -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-800 dark:text-slate-100">UI / Search Font Size</span>
+          <span id="fontSizeVal" class="font-bold text-blue-600 dark:text-blue-400">16px</span>
+        </div>
+        <input id="fontSizeSlider" type="range" min="14" max="22" step="1" value="16"
+          class="w-full accent-blue-600 cursor-pointer" />
+      </div>
+
+      <!-- PDF Zoom Controls -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">PDF Zoom</span>
+        <div class="flex items-center gap-1.5">
+          <button id="zoomOutBtn" type="button" class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-bold text-base cursor-pointer">−</button>
+          <span id="zoomPercentLabel" class="flex-1 text-center text-xs font-bold text-blue-600 dark:text-blue-400">Fit</span>
+          <button id="zoomInBtn" type="button" class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-bold text-base cursor-pointer">+</button>
+        </div>
+        <button id="fitWidthBtn" type="button"
+          class="w-full min-h-[40px] rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+          Fit Width (තිරයට ගළපන්න)
+        </button>
+      </div>
+
+      <!-- Search Toggles -->
+      <div class="space-y-2.5">
+        <label class="flex items-start justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+          <div class="min-w-0">
+            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">සිංහල Smart Match</span>
+            <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              ත/ථ, න/ණ, ල/ළ, ස/ශ/ෂ, නි/නී වෙනස්කම් නොසලකා සොයයි
+            </span>
+          </div>
+          <input id="sinhalaSmartToggle" type="checkbox" checked class="w-5 h-5 mt-0.5 accent-blue-600 rounded shrink-0 cursor-pointer" />
+        </label>
+
+        <label class="flex items-start justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+          <div class="min-w-0">
+            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100">Fuzzy Search (ළඟින් යන වචන)</span>
+            <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              අකුරු වැරදි තිබුණත් සමාන වචන සොයා ගනී
+            </span>
+          </div>
+          <input id="fuzzyToggle" type="checkbox" class="w-5 h-5 mt-0.5 accent-blue-600 rounded shrink-0 cursor-pointer" />
+        </label>
+      </div>
+
+      <!-- Theme Toggle -->
+      <button id="themeToggleBtn" type="button"
+        class="w-full min-h-[44px] py-2.5 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100 transition cursor-pointer">
+        <span>Dark / Light Theme</span>
+        <span id="themeBadge" class="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-amber-300 font-bold text-[11px]">Dark</span>
+      </button>
+
+      <!-- Storage Info & Clear -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2 pb-4">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Local IndexedDB:</span>
+          <span id="storageStatsLabel" class="font-bold text-slate-800 dark:text-slate-100">0 PDF (0 KB)</span>
+        </div>
+        <button id="clearStorageBtn" type="button"
+          class="w-full min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 border border-rose-500/30 transition cursor-pointer">
+          සියලුම PDF මකන්න (Clear Storage)
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== 7. CUSTOM MODALS ==================== -->
+  <div id="textModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 shadow-2xl">
+      <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1">අලුත් Text එකක් එකතු කරන්න</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">සිංහල හෝ ඉංග්‍රීසි ඕනෑම අකුරක් ටයිප් කරන්න.</p>
+      <textarea id="textModalInput" rows="3" placeholder="මෙතන ලියන්න..."
+        class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-blue-500 outline-none text-sm text-slate-900 dark:text-white mb-4 resize-none"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="textModalCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Cancel</button>
+        <button id="textModalConfirm" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">එකතු කරන්න</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">තහවුරු කරන්න</h3>
+      <p id="confirmDesc" class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">නැහැ</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">ඔව්, මකන්න</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-16 right-3 z-50 flex flex-col gap-2 max-w-xs pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // Reusable offscreen canvas for pixel-exact per-character Sinhala width measurement
+      const measureCanvas = document.createElement('canvas');
+      const measureCtx = measureCanvas.getContext('2d');
+
+      // ==================== 1. INDEXEDDB PERSISTENCE ====================
+      const FocusDB = (() => {
+        const DB_NAME = 'SmartPDFFocusV4DB';
+        const PDF_STORE = 'pdfs';
+        const META_STORE = 'meta';
+        let dbInstance = null;
+
+        function open() {
+          return new Promise((resolve) => {
+            if (!window.indexedDB) return resolve(null);
+            if (dbInstance) return resolve(dbInstance);
+            try {
+              const req = indexedDB.open(DB_NAME, 1);
+              req.onupgradeneeded = (e) => {
+                const d = e.target.result;
+                if (!d.objectStoreNames.contains(PDF_STORE)) d.createObjectStore(PDF_STORE, { keyPath: 'id' });
+                if (!d.objectStoreNames.contains(META_STORE)) d.createObjectStore(META_STORE, { keyPath: 'key' });
+              };
+              req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+              req.onerror = () => resolve(null);
+            } catch (_) { resolve(null); }
+          });
+        }
+
+        async function putPdf(record) {
+          const d = await open();
+          if (!d) return false;
+          return new Promise((res) => {
+            try {
+              const tx = d.transaction(PDF_STORE, 'readwrite');
+              tx.objectStore(PDF_STORE).put(record);
+              tx.oncomplete = () => res(true);
+              tx.onerror = () => res(false);
+            } catch (_) { res(false); }
+          });
+        }
+
+        async function getAllPdfs() {
+          const d = await open();
+          if (!d) return [];
+          return new Promise((res) => {
+            try {
+              const tx = d.transaction(PDF_STORE, 'readonly');
+              const req = tx.objectStore(PDF_STORE).getAll();
+              req.onsuccess = () => res(req.result || []);
+              req.onerror = () => res([]);
+            } catch (_) { res([]); }
+          });
+        }
+
+        async function deletePdf(id) {
+          const d = await open();
+          if (!d) return false;
+          return new Promise((res) => {
+            try {
+              const tx = d.transaction(PDF_STORE, 'readwrite');
+              tx.objectStore(PDF_STORE).delete(id);
+              tx.oncomplete = () => res(true);
+              tx.onerror = () => res(false);
+            } catch (_) { res(false); }
+          });
+        }
+
+        async function clearAllPdfs() {
+          const d = await open();
+          if (!d) return false;
+          return new Promise((res) => {
+            try {
+              const tx = d.transaction(PDF_STORE, 'readwrite');
+              tx.objectStore(PDF_STORE).clear();
+              tx.oncomplete = () => res(true);
+              tx.onerror = () => res(false);
+            } catch (_) { res(false); }
+          });
+        }
+
+        async function setMeta(key, value) {
+          const d = await open();
+          if (!d) return false;
+          return new Promise((res) => {
+            try {
+              const tx = d.transaction(META_STORE, 'readwrite');
+              tx.objectStore(META_STORE).put({ key, value });
+              tx.oncomplete = () => res(true);
+              tx.onerror = () => res(false);
+            } catch (_) { res(false); }
+          });
+        }
+
+        async function getMeta(key) {
+          const d = await open();
+          if (!d) return null;
+          return new Promise((res) => {
+            try {
+              const tx = d.transaction(META_STORE, 'readonly');
+              const req = tx.objectStore(META_STORE).get(key);
+              req.onsuccess = () => res(req.result ? req.result.value : null);
+              req.onerror = () => res(null);
+            } catch (_) { res(null); }
+          });
+        }
+
+        return { putPdf, getAllPdfs, deletePdf, clearAllPdfs, setMeta, getMeta };
+      })();
+
+      // ==================== 2. UNIFIED CHARACTER-STREAM ENGINE & SINHALA SMART NORMALIZER ====================
+      const INVISIBLE_CHAR = /[\u200B\u200C\u200D\uFEFF\u00AD]/;
+      const SINHALA_SMART_MAP = {
+        'ථ': 'ත', 'ණ': 'න', 'ළ': 'ල', 'ශ': 'ස', 'ෂ': 'ස',
+        'ඛ': 'ක', 'ඝ': 'ග', 'ඡ': 'ච', 'ඣ': 'ජ', 'ඨ': 'ට',
+        'ඪ': 'ඩ', 'ධ': 'ද', 'ඵ': 'ප', 'භ': 'බ',
+        '\u0DD3': '\u0DD2', // ී -> ි
+        '\u0DD6': '\u0DD4', // ූ -> ු
+        '\u0DD1': '\u0DD0', // ෑ -> ැ
+        '\u0DDA': '\u0DD9', // ේ -> ෙ
+        '\u0DDD': '\u0DDC', // ෝ -> ො
+      };
+
+      const FM_FONT_REGEX = /FM|DL-|Isi|Amalee|Thibus|Kaputa|Bindu|Apex|Abhaya|Sandhya|Wijesekara|Sinha|Malithi/i;
+
+      function convertFmLegacyToUnicode(str) {
+        if (!str) return '';
+        let t = str;
+        const multi = [
+          ['wd', 'ආ'], ['we', 'ඇ'], ['wE', 'ඈ'], ['W!', 'ඌ'], ['ta', 'ඒ'], ['Ta', 'ඕ'],
+          ['ks', 'නි'], ['kS', 'නී'], ['ls', 'කි'], ['lS', 'කී'], ['us', 'මි'], ['uS', 'මී'],
+          ['is', 'සි'], ['iS', 'සී'], ['ys', 'හි'], ['yS', 'හී'], ['js', 'වි'], ['jS', 'වී'],
+          ['ms', 'පි'], ['mS', 'පී'], ['ns', 'බි'], ['nS', 'බී'], ['rs', 'රි'], ['rS', 'රී'],
+          [',s', 'ලි'], [',S', 'ලී'], [';s', 'ති'], [';S', 'තී'], ['os', 'දි'], ['oS', 'දී'],
+          ['ñ', 'මි'], ['ó', 'මී'], ['ú', 'වි'], ['ù', 'වී'], ['È', 'දි'], ['Ó', 'දී'],
+          ['ÿ', 'දු'], ['÷', 'දූ'], ['ï', 'ම්'], ['¾', 'ර්'], ['¨', 'ලු'],
+        ];
+        for (const [k, v] of multi) {
+          if (t.includes(k)) t = t.split(k).join(v);
+        }
+        const single = {
+          'w': 'අ', 'b': 'ඉ', 'B': 'ඊ', 'W': 'උ', 't': 'එ', 'T': 'ඔ',
+          'l': 'ක', 'L': 'ඛ', '.': 'ග', '>': 'ඝ', 'p': 'ච', 'P': 'ඡ', 'c': 'ජ',
+          'g': 'ට', 'v': 'ඩ', 'K': 'ණ', ';': 'ත', ':': 'ථ', 'o': 'ද', 'O': 'ධ',
+          'k': 'න', 'm': 'ප', 'n': 'බ', 'N': 'භ', 'u': 'ම', 'h': 'ය', 'r': 'ර',
+          ',': 'ල', 'j': 'ව', 'Y': 'ශ', 'I': 'ෂ', 'i': 'ස', 'y': 'හ', '<': 'ළ', 'F': 'ෆ',
+          'a': '්', 'd': 'ා', 'e': 'ැ', 'E': 'ෑ', 's': 'ි', 'S': 'ී', 'q': 'ු', 'Q': 'ූ',
+          'D': 'ෘ', 'x': 'ං', '%': '්‍ර', 'H': '්‍ය', 'f': '\u0DD9',
+        };
+        let out = '';
+        for (let i = 0; i < t.length; i++) {
+          out += single[t[i]] !== undefined ? single[t[i]] : t[i];
+        }
+        return out;
+      }
+
+      /**
+       * Build ONE unified reading-order character stream from positioned text items.
+       * Each item has: { str, x, y, w, h, fontSizePx } where x, y, w, h are 0..100 percentages.
+       * Returns: { chars: [{ ch, rect }], rawText }
+       */
+      function buildUnifiedStreamFromItems(items) {
+        if (!items || !items.length) return { chars: [], rawText: '' };
+
+        // 1. Group items into horizontal visual lines (y centers within Math.max(h1, h2) * 0.55)
+        const lines = [];
+        for (const it of items) {
+          const midY = it.y + it.h / 2;
+          let targetLine = null;
+          for (const ln of lines) {
+            const tol = Math.max(ln.maxH, it.h) * 0.55;
+            if (Math.abs(ln.midY - midY) <= tol) {
+              targetLine = ln;
+              break;
+            }
+          }
+          if (!targetLine) {
+            lines.push({ midY, maxH: it.h, items: [it] });
+          } else {
+            targetLine.items.push(it);
+            if (it.h > targetLine.maxH) targetLine.maxH = it.h;
+          }
+        }
+
+        // 2. Sort lines top-to-bottom, and within each line left-to-right
+        lines.sort((a, b) => a.midY - b.midY);
+        for (const ln of lines) {
+          ln.items.sort((a, b) => a.x - b.x);
+        }
+
+        // 3. Concatenate into continuous character array with per-character percentage rects
+        const chars = [];
+        const rawParts = [];
+
+        for (let lIdx = 0; lIdx < lines.length; lIdx++) {
+          const ln = lines[lIdx];
+
+          // Different line -> insert virtual space so multi-word phrases wrapping across lines match!
+          if (lIdx > 0 && chars.length > 0 && chars[chars.length - 1].ch !== ' ') {
+            chars.push({ ch: ' ', rect: null });
+            rawParts.push(' ');
+          }
+
+          for (let i = 0; i < ln.items.length; i++) {
+            const it = ln.items[i];
+            if (!it.str) continue;
+
+            // Smart inter-item spacing on the SAME line
+            if (i > 0) {
+              const prev = ln.items[i - 1];
+              const gap = it.x - (prev.x + prev.w);
+              const fontSizePct = Math.max(prev.h, it.h);
+              const prevEndsSpace = /\s$/.test(prev.str);
+              const currStartsSpace = /^\s/.test(it.str);
+
+              // Only insert space if horizontal gap > 0.20 * fontSizePct; otherwise fuse split Sinhala words directly!
+              if (gap > fontSizePct * 0.20 && !prevEndsSpace && !currStartsSpace) {
+                chars.push({ ch: ' ', rect: null });
+                rawParts.push(' ');
+              }
+            }
+
+            // Measure per-character widths via offscreen canvas scaled to item's actual w%
+            const str = it.str;
+            const fs = Math.max(10, Math.round(it.fontSizePx || 16));
+            measureCtx.font = `${fs}px "Noto Sans Sinhala", "Iskoola Pota", "Nirmala UI", "Inter", sans-serif`;
+            const totalMeasured = measureCtx.measureText(str).width || 1;
+
+            let prevPrefixW = 0;
+            for (let c = 0; c < str.length; c++) {
+              const ch = str[c];
+              const nextPrefixW = measureCtx.measureText(str.slice(0, c + 1)).width;
+              const charStartFrac = prevPrefixW / totalMeasured;
+              const charEndFrac = nextPrefixW / totalMeasured;
+              const charX = it.x + charStartFrac * it.w;
+              const charW = Math.max((charEndFrac - charStartFrac) * it.w, it.w / Math.max(str.length, 1) * 0.25);
+
+              chars.push({
+                ch,
+                rect: /\s/.test(ch) ? null : {
+                  x: Math.max(0, Math.min(100, charX)),
+                  y: Math.max(0, Math.min(100, it.y)),
+                  w: Math.max(0.25, Math.min(100, charW)),
+                  h: Math.max(0.8, Math.min(100, it.h)),
+                },
+              });
+              rawParts.push(ch);
+              prevPrefixW = nextPrefixW;
+            }
+          }
+        }
+
+        return { chars, rawText: rawParts.join('') };
+      }
+
+      /**
+       * Build parallel index-mapped normalized string from a unified stream.
+       * normMap[i] stores the original index in stream.chars.
+       */
+      function buildNormalizedIndex(stream, smartSinhala) {
+        const chars = stream.chars;
+        const normChars = [];
+        const normMap = [];
+        let lastWasSpace = false;
+
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i].ch;
+          if (INVISIBLE_CHAR.test(ch)) continue;
+
+          if (/\s/.test(ch)) {
+            if (!lastWasSpace && normChars.length > 0) {
+              normChars.push(' ');
+              normMap.push(i);
+              lastWasSpace = true;
+            }
+            continue;
+          }
+          lastWasSpace = false;
+
+          let mapped = ch.normalize('NFC').toLowerCase();
+          if (smartSinhala && SINHALA_SMART_MAP[mapped]) {
+            mapped = SINHALA_SMART_MAP[mapped];
+          }
+
+          for (let k = 0; k < mapped.length; k++) {
+            normChars.push(mapped[k]);
+            normMap.push(i);
+          }
+        }
+
+        if (normChars.length && normChars[normChars.length - 1] === ' ') {
+          normChars.pop();
+          normMap.pop();
+        }
+
+        return { normText: normChars.join(''), normMap };
+      }
+
+      function normalizeQueryStr(rawQuery, smartSinhala) {
+        const chars = Array.from(rawQuery.trim()).map((ch) => ({ ch, rect: null }));
+        return buildNormalizedIndex({ chars }, smartSinhala).normText;
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function levenshtein(a, b) {
+        const m = a.length, n = b.length;
+        if (!m) return n;
+        if (!n) return m;
+        let prev = new Array(n + 1), curr = new Array(n + 1);
+        for (let j = 0; j <= n; j++) prev[j] = j;
+        for (let i = 1; i <= m; i++) {
+          curr[0] = i;
+          const ai = a.charCodeAt(i - 1);
+          for (let j = 1; j <= n; j++) {
+            curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (ai === b.charCodeAt(j - 1) ? 0 : 1));
+          }
+          [prev, curr] = [curr, prev];
+        }
+        return prev[n];
+      }
+
+      /**
+       * Gather all character rects in [startNormIdx, endNormIdx) and merge adjacent rects
+       * on the same visual line into clean rectangular boxes.
+       */
+      function collectMergedRects(stream, normMap, startNormIdx, endNormIdx) {
+        const rawRects = [];
+        for (let k = startNormIdx; k < endNormIdx; k++) {
+          const origIdx = normMap[k];
+          if (origIdx === undefined) continue;
+          const r = stream.chars[origIdx]?.rect;
+          if (r) rawRects.push(r);
+        }
+        return mergeLineRects(rawRects);
+      }
+
+      function mergeLineRects(rawRects) {
+        if (!rawRects.length) return [];
+        const merged = [];
+        for (const r of rawRects) {
+          const last = merged[merged.length - 1];
+          // Merge if on the same visual line and reasonably close horizontally
+          if (
+            last &&
+            Math.abs((last.y + last.h / 2) - (r.y + r.h / 2)) <= Math.max(last.h, r.h) * 0.6 &&
+            r.x <= last.x + last.w + 3.5 &&
+            r.x + r.w >= last.x - 1.5
+          ) {
+            const right = Math.max(last.x + last.w, r.x + r.w);
+            const bottom = Math.max(last.y + last.h, r.y + r.h);
+            last.x = Math.min(last.x, r.x);
+            last.y = Math.min(last.y, r.y);
+            last.w = right - last.x;
+            last.h = bottom - last.y;
+          } else {
+            merged.push({ x: r.x, y: r.y, w: r.w, h: r.h });
+          }
+        }
+        return merged;
+      }
+
+      // Spatial overlap (IoU > 0.40) for deduplicating OCR matches against PDF text matches ONLY
+      function rectsOverlapIoU(r1, r2) {
+        const xA = Math.max(r1.x, r2.x);
+        const yA = Math.max(r1.y, r2.y);
+        const xB = Math.min(r1.x + r1.w, r2.x + r2.w);
+        const yB = Math.min(r1.y + r1.h, r2.y + r2.h);
+        const interW = Math.max(0, xB - xA);
+        const interH = Math.max(0, yB - yA);
+        const inter = interW * interH;
+        if (inter <= 0) return false;
+        const union = r1.w * r1.h + r2.w * r2.h - inter;
+        return union > 0 && (inter / union) > 0.40;
+      }
+
+      // ==================== 3. CENTRAL STATE ====================
+      const state = {
+        docs: new Map(), // id -> { id, name, sizeBytes, isDemo, pdfDoc, rawBytes, numPages, ocrPagesCount, pagesData }
+        docOrder: [],
+        activeDocId: null,
+        currentPage: 1,
+        zoomMode: 'fit',
+        scale: 1.0,
+        drawerView: 'library',
+        settings: {
+          fontSize: 16,
+          sinhalaSmart: true,
+          fuzzySearch: false,
+          darkMode: true,
+        },
+        search: {
+          query: '',
+          matches: [],
+          activeIndex: -1,
+          modeLabel: '', // '' | 'ආසන්න ගැළපීම්' | 'වචන වෙන්ව ගැළපීම්' | 'Fuzzy ගැළපීම්'
+          sheetOpen: false,
+        },
+        edit: {
+          active: false,
+          tool: 'view',
+          color: '#facc15',
+          undoStack: [],
+          pendingText: null,
+        },
+        ocr: { running: false, cancelled: false },
+        observers: { render: null, track: null },
+        confirmCallback: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const dom = {
+        globalFileInput: $('globalFileInput'),
+        menuBtn: $('menuBtn'),
+        searchInput: $('searchInput'),
+        clearSearchBtn: $('clearSearchBtn'),
+        topAddPdfBtn: $('topAddPdfBtn'),
+        ocrProgressBar: $('ocrProgressBar'),
+        ocrStatusText: $('ocrStatusText'),
+        ocrPercentText: $('ocrPercentText'),
+        ocrFill: $('ocrFill'),
+        cancelOcrBtn: $('cancelOcrBtn'),
+
+        viewerContainer: $('viewerContainer'),
+        welcomeScreen: $('welcomeScreen'),
+        dropZone: $('dropZone'),
+        welcomeOpenBtn: $('welcomeOpenBtn'),
+        welcomeDemoBtn: $('welcomeDemoBtn'),
+        welcomeSavedSection: $('welcomeSavedSection'),
+        welcomeSavedList: $('welcomeSavedList'),
+        pagesWrapper: $('pagesWrapper'),
+
+        matchNavBar: $('matchNavBar'),
+        navCounterBadge: $('navCounterBadge'),
+        navPageBadge: $('navPageBadge'),
+        navModePill: $('navModePill'),
+        navDeepScanBtn: $('navDeepScanBtn'),
+        navSkipControls: $('navSkipControls'),
+        prevMatchBtn: $('prevMatchBtn'),
+        nextMatchBtn: $('nextMatchBtn'),
+        toggleMatchListBtn: $('toggleMatchListBtn'),
+
+        matchSheetBackdrop: $('matchSheetBackdrop'),
+        matchListSheet: $('matchListSheet'),
+        matchSheetTitle: $('matchSheetTitle'),
+        closeMatchSheetBtn: $('closeMatchSheetBtn'),
+        matchSheetBody: $('matchSheetBody'),
+
+        floatingEditBar: $('floatingEditBar'),
+        editColorPicker: $('editColorPicker'),
+        undoEditBtn: $('undoEditBtn'),
+        saveEditedPdfBtn: $('saveEditedPdfBtn'),
+        closeEditBarBtn: $('closeEditBarBtn'),
+
+        drawerBackdrop: $('drawerBackdrop'),
+        sideDrawer: $('sideDrawer'),
+        drawerViewSubtitle: $('drawerViewSubtitle'),
+        settingsToggleBtn: $('settingsToggleBtn'),
+        closeDrawerBtn: $('closeDrawerBtn'),
+        drawerLibraryView: $('drawerLibraryView'),
+        drawerSettingsView: $('drawerSettingsView'),
+        backToLibraryBtn: $('backToLibraryBtn'),
+
+        drawerAddPdfBtn: $('drawerAddPdfBtn'),
+        savedCountBadge: $('savedCountBadge'),
+        savedPdfList: $('savedPdfList'),
+        drawerScanPageBtn: $('drawerScanPageBtn'),
+        drawerScanAllBtn: $('drawerScanAllBtn'),
+        editModeToggle: $('editModeToggle'),
+        drawerDemoBtn: $('drawerDemoBtn'),
+
+        fontSizeSlider: $('fontSizeSlider'),
+        fontSizeVal: $('fontSizeVal'),
+        zoomOutBtn: $('zoomOutBtn'),
+        zoomPercentLabel: $('zoomPercentLabel'),
+        zoomInBtn: $('zoomInBtn'),
+        fitWidthBtn: $('fitWidthBtn'),
+        sinhalaSmartToggle: $('sinhalaSmartToggle'),
+        fuzzyToggle: $('fuzzyToggle'),
+        themeToggleBtn: $('themeToggleBtn'),
+        themeBadge: $('themeBadge'),
+        storageStatsLabel: $('storageStatsLabel'),
+        clearStorageBtn: $('clearStorageBtn'),
+
+        textModal: $('textModal'),
+        textModalInput: $('textModalInput'),
+        textModalCancel: $('textModalCancel'),
+        textModalConfirm: $('textModalConfirm'),
+        confirmModal: $('confirmModal'),
+        confirmTitle: $('confirmTitle'),
+        confirmDesc: $('confirmDesc'),
+        confirmCancelBtn: $('confirmCancelBtn'),
+        confirmOkBtn: $('confirmOkBtn'),
+        toastContainer: $('toastContainer'),
+      };
+
+      // ==================== 4. UI HELPERS ====================
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatSize(bytes) {
+        if (!bytes) return '0 KB';
+        if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function showToast(msg, type = 'info', ms = 3200) {
+        const cls = {
+          info: 'bg-slate-900 text-white border-blue-500/50',
+          success: 'bg-emerald-950 text-emerald-100 border-emerald-500/50',
+          warning: 'bg-amber-950 text-amber-100 border-amber-500/50',
+          error: 'bg-rose-950 text-rose-100 border-rose-500/50',
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 translate-x-4 opacity-0 ${cls[type] || cls.info}`;
+        el.textContent = msg;
+        dom.toastContainer.appendChild(el);
+        requestAnimationFrame(() => el.classList.remove('translate-x-4', 'opacity-0'));
+        setTimeout(() => {
+          el.classList.add('translate-x-4', 'opacity-0');
+          setTimeout(() => el.remove(), 300);
+        }, ms);
+      }
+
+      function openConfirm(title, desc, onConfirm) {
+        dom.confirmTitle.textContent = title;
+        dom.confirmDesc.textContent = desc;
+        state.confirmCallback = onConfirm;
+        dom.confirmModal.classList.remove('hidden');
+      }
+
+      function setDrawerView(view) {
+        state.drawerView = view;
+        const isSettings = view === 'settings';
+        dom.drawerLibraryView.classList.toggle('hidden', isSettings);
+        dom.drawerLibraryView.classList.toggle('flex', !isSettings);
+        dom.drawerSettingsView.classList.toggle('hidden', !isSettings);
+        dom.drawerViewSubtitle.textContent = isSettings ? 'සැකසුම් (Settings)' : 'සුරැකි PDF ගොනු';
+
+        dom.settingsToggleBtn.className = isSettings
+          ? 'w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center border border-blue-500 shadow-md transition cursor-pointer'
+          : 'w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700 transition cursor-pointer';
+      }
+
+      function openDrawer(view = 'library') {
+        setDrawerView(view);
+        dom.sideDrawer.classList.remove('-translate-x-full');
+        dom.drawerBackdrop.classList.remove('hidden');
+      }
+
+      function closeDrawer() {
+        dom.sideDrawer.classList.add('-translate-x-full');
+        dom.drawerBackdrop.classList.add('hidden');
+      }
+
+      function openMatchSheet() {
+        state.search.sheetOpen = true;
+        dom.matchSheetBackdrop.classList.remove('hidden');
+        dom.matchListSheet.classList.remove('translate-y-full');
+      }
+
+      function closeMatchSheet() {
+        state.search.sheetOpen = false;
+        dom.matchSheetBackdrop.classList.add('hidden');
+        dom.matchListSheet.classList.add('translate-y-full');
+      }
+
+      function applyFontSize(px, persist = true) {
+        const clamped = Math.min(Math.max(Number(px) || 16, 14), 22);
+        state.settings.fontSize = clamped;
+        dom.searchInput.style.fontSize = `${clamped}px`;
+        dom.fontSizeVal.textContent = `${clamped}px`;
+        dom.fontSizeSlider.value = clamped;
+        if (persist) FocusDB.setMeta('settings', state.settings);
+      }
+
+      function applyTheme(dark, persist = true) {
+        state.settings.darkMode = Boolean(dark);
+        document.documentElement.classList.toggle('dark', state.settings.darkMode);
+        dom.themeBadge.textContent = state.settings.darkMode ? 'Dark' : 'Light';
+        if (persist) FocusDB.setMeta('settings', state.settings);
+      }
+
+      // ==================== 5. BUILT-IN 3-PAGE SINHALA A/L ECONOMICS DEMO PDF ====================
+      async function loadDemoPdf() {
+        try {
+          showToast('3-Page සිංහල Demo PDF එක සාදමින්...', 'info', 1800);
+          await document.fonts.ready;
+
+          const { PDFDocument } = PDFLib;
+          const pdfDoc = await PDFDocument.create();
+          const prebuiltStreams = {};
+          const canvasW = 1190;
+          const canvasH = 1684;
+
+          const drawTextItem = (ctx, str, x, y, fontSize, color, weight, itemsArr) => {
+            ctx.fillStyle = color;
+            ctx.font = `${weight} ${fontSize}px "Noto Sans Sinhala", "Inter", sans-serif`;
+            ctx.textBaseline = 'top';
+            ctx.fillText(str, x, y);
+            const w = ctx.measureText(str).width;
+            const h = fontSize * 1.24;
+            itemsArr.push({
+              str,
+              x: (x / canvasW) * 100,
+              y: ((y - fontSize * 0.06) / canvasH) * 100,
+              w: (w / canvasW) * 100,
+              h: (h / canvasH) * 100,
+              fontSizePx: fontSize,
+            });
+          };
+
+          // --- PAGE 1: නිෂ්පාදන ක්‍රියාවලිය & Flowchart Shapes ---
+          const c1 = document.createElement('canvas');
+          c1.width = canvasW; c1.height = canvasH;
+          const ctx1 = c1.getContext('2d');
+          const items1 = [];
+
+          ctx1.fillStyle = '#fdf2f8';
+          ctx1.fillRect(0, 0, canvasW, canvasH);
+
+          drawTextItem(ctx1, '1. නිෂ්පාදන ක්‍රියාවලිය සහ නිෂ්පාදන සාධක', 70, 58, 36, '#b91c1c', '700', items1);
+          drawTextItem(ctx1, 'නිෂ්පාදන සාධක උපයෝගී කරගෙන භාණ්ඩ හා සේවා නිපදවීමේ ක්‍රියාවලිය', 70, 140, 27, '#0f172a', '500', items1);
+          drawTextItem(ctx1, 'නිෂ්පාදනය ලෙස හැඳින්වේ. සෑම ආර්ථික ක්‍රියා පද්ධතියකම ප්‍රධාන', 70, 195, 27, '#0f172a', '500', items1);
+          drawTextItem(ctx1, 'නිෂ්පාදන සාධක හතරක් (භූමිය, ශ්‍රමය, ප්‍රාග්ධනය, ව්‍යවසායකත්වය) ඇත.', 70, 250, 27, '#0f172a', '500', items1);
+
+          // Colored Diagram Boxes
+          ctx1.fillStyle = '#16a34a'; ctx1.fillRect(70, 360, 270, 180);
+          ctx1.strokeStyle = '#14532d'; ctx1.lineWidth = 4; ctx1.strokeRect(70, 360, 270, 180);
+          drawTextItem(ctx1, 'යෙදවුම්', 145, 400, 32, '#052e16', '700', items1);
+          drawTextItem(ctx1, '(නිෂ්පාදන සාධක)', 96, 460, 23, '#052e16', '600', items1);
+
+          ctx1.fillStyle = '#ef4444'; ctx1.fillRect(358, 435, 65, 24);
+          ctx1.beginPath(); ctx1.moveTo(423, 415); ctx1.lineTo(465, 447); ctx1.lineTo(423, 479); ctx1.closePath(); ctx1.fill();
+
+          ctx1.fillStyle = '#fde047'; ctx1.fillRect(480, 360, 280, 180);
+          ctx1.strokeStyle = '#a16207'; ctx1.strokeRect(480, 360, 280, 180);
+          drawTextItem(ctx1, 'නිෂ්පාදන', 540, 400, 32, '#1e293b', '700', items1);
+          drawTextItem(ctx1, 'ක්‍රියාවලිය', 540, 460, 32, '#1e293b', '700', items1);
+
+          ctx1.fillStyle = '#ef4444'; ctx1.fillRect(778, 435, 65, 24);
+          ctx1.beginPath(); ctx1.moveTo(843, 415); ctx1.lineTo(885, 447); ctx1.lineTo(843, 479); ctx1.closePath(); ctx1.fill();
+
+          ctx1.fillStyle = '#16a34a'; ctx1.fillRect(900, 360, 230, 180);
+          ctx1.strokeStyle = '#14532d'; ctx1.strokeRect(900, 360, 230, 180);
+          drawTextItem(ctx1, 'නිමැවුම', 955, 400, 32, '#052e16', '700', items1);
+          drawTextItem(ctx1, 'භාණ්ඩ හා සේවා', 922, 460, 22, '#052e16', '600', items1);
+
+          drawTextItem(ctx1, 'මෙහිදී නිෂ්පාදන සාධක සංයෝජනය කර අවසන් නිමැවුම ලබා ගනී.', 70, 620, 27, '#0f172a', '500', items1);
+          drawTextItem(ctx1, 'නිමැවුම වැඩි කිරීමට නවීන තාක්ෂණය සහ නිෂ්පාදන සාධක ඵලදායීව', 70, 675, 27, '#0f172a', '500', items1);
+          drawTextItem(ctx1, 'භාවිතා කළ යුතුය. ආර්ථික ක්‍රියා සාර්ථක වන්නේ එවිටය.', 70, 730, 27, '#0f172a', '500', items1);
+          drawTextItem(ctx1, 'Test: "නිෂ්පාදන සාධක", "නිෂ්පාදන", "ආර්ථික ක්‍රියා", හෝ "නිමැවුම" සොයන්න!', 70, 825, 24, '#1d4ed8', '700', items1);
+
+          const p1 = pdfDoc.addPage([595.28, 841.89]);
+          p1.drawImage(await pdfDoc.embedPng(c1.toDataURL('image/png')), { x: 0, y: 0, width: 595.28, height: 841.89 });
+          prebuiltStreams[1] = buildUnifiedStreamFromItems(items1);
+
+          // --- PAGE 2: ආර්ථික ක්‍රියා & භාණ්ඩ හා සේවා ---
+          const c2 = document.createElement('canvas');
+          c2.width = canvasW; c2.height = canvasH;
+          const ctx2 = c2.getContext('2d');
+          const items2 = [];
+
+          ctx2.fillStyle = '#ffffff'; ctx2.fillRect(0, 0, canvasW, canvasH);
+          ctx2.fillStyle = '#0f172a'; ctx2.fillRect(0, 0, canvasW, 155);
+          drawTextItem(ctx2, '2. ආර්ථික ක්‍රියා සහ භාණ්ඩ හා සේවා බෙදාහැරීම', 70, 52, 34, '#ffffff', '700', items2);
+
+          drawTextItem(ctx2, 'මිනිස් අවශ්‍යතා හා උවමනා සපුරාලීම සඳහා භාණ්ඩ හා සේවා නිපදවීම,', 70, 225, 27, '#0f172a', '500', items2);
+          drawTextItem(ctx2, 'බෙදාහැරීම සහ පරිභෝජනය කිරීම ප්‍රධාන ආර්ථික ක්‍රියා වේ.', 70, 280, 27, '#0f172a', '500', items2);
+          drawTextItem(ctx2, 'නිෂ්පාදන සාධක හිඟකම නිසා සෑම ආර්ථිකයකටම තේරීමක් කිරීමට සිදු වේ.', 70, 360, 27, '#0f172a', '500', items2);
+          drawTextItem(ctx2, 'එම නිසා භාණ්ඩ හා සේවා නිෂ්පාදනයේදී ආවස්ථික පිරිවැයක් හට ගනී.', 70, 415, 27, '#0f172a', '500', items2);
+          drawTextItem(ctx2, 'නිමැවුම උපරිම කිරීමට නිෂ්පාදන කාර්යක්ෂමතාව අත්‍යවශ්‍ය වේ.', 70, 495, 27, '#0f172a', '500', items2);
+
+          const p2 = pdfDoc.addPage([595.28, 841.89]);
+          p2.drawImage(await pdfDoc.embedPng(c2.toDataURL('image/png')), { x: 0, y: 0, width: 595.28, height: 841.89 });
+          prebuiltStreams[2] = buildUnifiedStreamFromItems(items2);
+
+          // --- PAGE 3: නිමැවුම & නිෂ්පාදන සාධක සාරාංශය ---
+          const c3 = document.createElement('canvas');
+          c3.width = canvasW; c3.height = canvasH;
+          const ctx3 = c3.getContext('2d');
+          const items3 = [];
+
+          ctx3.fillStyle = '#f8fafc'; ctx3.fillRect(0, 0, canvasW, canvasH);
+          ctx3.fillStyle = '#1e3a8a'; ctx3.fillRect(0, 0, canvasW, 155);
+          drawTextItem(ctx3, '3. සාරාංශය: නිෂ්පාදන සාධක සහ නිමැවුම', 70, 52, 34, '#ffffff', '700', items3);
+
+          drawTextItem(ctx3, '• නිෂ්පාදන සාධක: භූමිය, ශ්‍රමය, ප්‍රාග්ධනය සහ ව්‍යවසායකත්වය.', 70, 230, 27, '#0f172a', '600', items3);
+          drawTextItem(ctx3, '• ආර්ථික ක්‍රියා: නිෂ්පාදනය, බෙදාහැරීම සහ පරිභෝජනය.', 70, 300, 27, '#0f172a', '600', items3);
+          drawTextItem(ctx3, '• නිමැවුම: නිෂ්පාදන ක්‍රියාවලියෙන් ලැබෙන භාණ්ඩ හා සේවා.', 70, 370, 27, '#0f172a', '600', items3);
+          drawTextItem(ctx3, 'මෙම 3-Page Demo PDF එකෙන් වචන කිහිපයක් එකවර සොයා බලන්න!', 70, 470, 25, '#047857', '700', items3);
+
+          const p3 = pdfDoc.addPage([595.28, 841.89]);
+          p3.drawImage(await pdfDoc.embedPng(c3.toDataURL('image/png')), { x: 0, y: 0, width: 595.28, height: 841.89 });
+          prebuiltStreams[3] = buildUnifiedStreamFromItems(items3);
+
+          const bytes = await pdfDoc.save();
+          await loadPdfDocument(bytes, 'ආර්ථික_විද්‍යාව_Demo.pdf', { prebuiltStreams, isDemo: true });
+          closeDrawer();
+          showToast('Demo PDF Load වුණා! "නිෂ්පාදන සාධක" හෝ "නිෂ්පාදන" සර්ච් කරලා බලන්න.', 'success', 4200);
+        } catch (err) {
+          console.error('Demo PDF error:', err);
+          showToast('Demo PDF සෑදීමේදී දෝෂයක් ඇතිවුණා.', 'error');
+        }
+      }
+
+      // ==================== 6. PDF LOADING & UNIFIED STREAM EXTRACTION ====================
+      async function loadPdfDocument(bufferOrBytes, fileName, options = {}) {
+        try {
+          const rawCopy = new Uint8Array(
+            bufferOrBytes instanceof Uint8Array
+              ? bufferOrBytes.slice(0)
+              : new Uint8Array(bufferOrBytes).slice(0)
+          );
+          const pdfDoc = await pdfjsLib.getDocument({ data: rawCopy.slice(0) }).promise;
+          const docId = options.id || `pdf_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+          const pagesData = {};
+          let ocrPagesCount = 0;
+          for (let p = 1; p <= pdfDoc.numPages; p++) {
+            const page = await pdfDoc.getPage(p);
+            const ocrStream = (options.restoredOcrStreams && options.restoredOcrStreams[p]) || null;
+            if (ocrStream && ocrStream.chars && ocrStream.chars.length > 0) ocrPagesCount++;
+            pagesData[p] = {
+              viewportBase: page.getViewport({ scale: 1.0 }),
+              pdfStream: (options.prebuiltStreams && options.prebuiltStreams[p]) || null,
+              ocrStream,
+              annotations: (options.restoredAnnotations && options.restoredAnnotations[p]) || [],
+              renderedScale: null,
+              rendering: false,
+              dom: null,
+            };
+          }
+
+          const docEntry = {
+            id: docId,
+            name: fileName || 'Document.pdf',
+            sizeBytes: rawCopy.byteLength,
+            isDemo: Boolean(options.isDemo),
+            pdfDoc,
+            rawBytes: rawCopy,
+            numPages: pdfDoc.numPages,
+            ocrPagesCount,
+            pagesData,
+          };
+
+          state.docs.set(docId, docEntry);
+          if (!state.docOrder.includes(docId)) state.docOrder.push(docId);
+
+          updateLibraryUI();
+          if (!options.silent) {
+            await setActiveDocument(docId);
+          }
+
+          if (!options.prebuiltStreams) {
+            await extractAllPagesUnifiedStreams(docEntry);
+          }
+          if (!options.skipSave) {
+            await persistDoc(docEntry);
+            updateLibraryUI();
+          }
+
+          if (state.activeDocId === docId && state.search.query.trim()) {
+            runUnifiedSearch();
+          }
+        } catch (err) {
+          console.error('PDF Load Error:', err);
+          if (err && err.name === 'PasswordException') {
+            showToast(`"${fileName}" Password එකකින් ආරක්ෂා කර ඇත.`, 'error', 4500);
+          } else {
+            showToast(`"${fileName}" විවෘත කිරීමට නොහැකි වුණා.`, 'error', 4000);
+          }
+        }
+      }
+
+      async function extractAllPagesUnifiedStreams(docEntry) {
+        for (let p = 1; p <= docEntry.numPages; p++) {
+          const pData = docEntry.pagesData[p];
+          try {
+            const page = await docEntry.pdfDoc.getPage(p);
+            const vp = pData.viewportBase;
+            const textContent = await page.getTextContent({ includeMarkedContent: false });
+            const styles = textContent.styles || {};
+
+            const items = [];
+            for (const item of textContent.items) {
+              if (!item.str) continue;
+
+              const tx = pdfjsLib.Util.transform(vp.transform, item.transform);
+              const fontSizePx = Math.hypot(tx[2], tx[3]) || item.height || 12;
+              const xPx = tx[4];
+              const topPx = tx[5] - fontSizePx * 0.85;
+              const hPx = fontSizePx * 1.18;
+              const wPx = item.width > 0 ? item.width : Math.max(item.str.length * fontSizePx * 0.45, fontSizePx * 0.4);
+
+              const fontFamily = styles[item.fontName]?.fontFamily || item.fontName || '';
+              let str = item.str;
+              if (FM_FONT_REGEX.test(fontFamily)) {
+                str = convertFmLegacyToUnicode(str);
+              }
+
+              items.push({
+                str,
+                x: (xPx / vp.width) * 100,
+                y: (topPx / vp.height) * 100,
+                w: (wPx / vp.width) * 100,
+                h: (hPx / vp.height) * 100,
+                fontSizePx,
+              });
+            }
+
+            pData.pdfStream = buildUnifiedStreamFromItems(items);
+          } catch (err) {
+            console.warn(`Extract error p.${p}:`, err);
+            pData.pdfStream = { chars: [], rawText: '' };
+          }
+        }
+      }
+
+      async function persistDoc(docEntry) {
+        const prebuiltStreams = {};
+        const restoredOcrStreams = {};
+        const restoredAnnotations = {};
+        for (let p = 1; p <= docEntry.numPages; p++) {
+          prebuiltStreams[p] = docEntry.pagesData[p].pdfStream;
+          restoredOcrStreams[p] = docEntry.pagesData[p].ocrStream;
+          restoredAnnotations[p] = docEntry.pagesData[p].annotations;
+        }
+        await FocusDB.putPdf({
+          id: docEntry.id,
+          name: docEntry.name,
+          sizeBytes: docEntry.sizeBytes,
+          isDemo: docEntry.isDemo,
+          rawBytes: docEntry.rawBytes,
+          numPages: docEntry.numPages,
+          prebuiltStreams,
+          restoredOcrStreams,
+          restoredAnnotations,
+          savedAt: Date.now(),
+        });
+      }
+
+      async function setActiveDocument(docId) {
+        const doc = state.docs.get(docId);
+        if (!doc) return;
+
+        if (state.observers.render) state.observers.render.disconnect();
+        if (state.observers.track) state.observers.track.disconnect();
+
+        state.activeDocId = docId;
+        state.currentPage = 1;
+        state.zoomMode = 'fit';
+        await FocusDB.setMeta('lastActiveDocId', docId);
+
+        dom.drawerScanPageBtn.disabled = state.ocr.running;
+        dom.drawerScanAllBtn.disabled = state.ocr.running;
+        dom.editModeToggle.disabled = false;
+
+        dom.welcomeScreen.classList.add('hidden');
+        dom.pagesWrapper.classList.remove('hidden');
+
+        computeFitWidthScale(doc);
+        buildActiveDocPages(doc);
+        updateLibraryUI();
+        if (state.search.query.trim()) runUnifiedSearch();
+      }
+
+      function computeFitWidthScale(doc) {
+        const baseW = doc.pagesData[1].viewportBase.width;
+        const pad = window.innerWidth < 640 ? 18 : 36;
+        const availW = Math.max(dom.viewerContainer.clientWidth - pad, 260);
+        state.scale = Math.min(Math.max(availW / baseW, 0.35), 2.2);
+        dom.zoomPercentLabel.textContent = state.zoomMode === 'fit' ? 'Fit' : `${Math.round(state.scale * 100)}%`;
+      }
+
+      async function closeActiveDocument() {
+        if (state.observers.render) state.observers.render.disconnect();
+        if (state.observers.track) state.observers.track.disconnect();
+
+        state.activeDocId = null;
+        state.search.matches = [];
+        state.search.activeIndex = -1;
+        await FocusDB.setMeta('lastActiveDocId', null);
+
+        dom.pagesWrapper.innerHTML = '';
+        dom.pagesWrapper.classList.add('hidden');
+        dom.welcomeScreen.classList.remove('hidden');
+        dom.matchNavBar.classList.add('hidden');
+        closeMatchSheet();
+        setEditMode(false);
+        dom.drawerScanPageBtn.disabled = true;
+        dom.drawerScanAllBtn.disabled = true;
+        dom.editModeToggle.disabled = true;
+
+        updateLibraryUI();
+        closeDrawer();
+      }
+
+      async function removeDocument(docId) {
+        if (!state.docs.has(docId)) return;
+        const name = state.docs.get(docId).name;
+        state.docs.delete(docId);
+        state.docOrder = state.docOrder.filter((id) => id !== docId);
+        state.edit.undoStack = state.edit.undoStack.filter((u) => u.docId !== docId);
+        await FocusDB.deletePdf(docId);
+
+        if (state.activeDocId === docId) {
+          if (state.docOrder.length) await setActiveDocument(state.docOrder[0]);
+          else await closeActiveDocument();
+        }
+        updateLibraryUI();
+        showToast(`"${name}" ඉවත් කළා.`, 'info', 2200);
+      }
+
+      function updateLibraryUI() {
+        const count = state.docOrder.length;
+        dom.savedCountBadge.textContent = count;
+
+        let totalBytes = 0;
+        for (const d of state.docs.values()) totalBytes += d.sizeBytes || 0;
+        dom.storageStatsLabel.textContent = `${count} PDF (${formatSize(totalBytes)})`;
+
+        if (!count) {
+          dom.savedPdfList.innerHTML = `
+            <p class="text-xs text-slate-400 text-center py-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-dashed border-slate-200 dark:border-slate-800">
+              තවම PDF ගොනු Save වෙලා නැහැ.
+            </p>`;
+        } else {
+          const frag = document.createDocumentFragment();
+          state.docOrder.forEach((id) => {
+            const d = state.docs.get(id);
+            const isAct = id === state.activeDocId;
+
+            const card = document.createElement('div');
+            card.className = `p-3 rounded-2xl border transition cursor-pointer ${
+              isAct
+                ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-400 dark:border-blue-500'
+                : 'bg-slate-50 dark:bg-slate-950/70 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
+            }`;
+
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate max-w-[165px]">${escapeHtml(d.name)}</p>
+                    ${isAct ? '<span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">විවෘතයි</span>' : ''}
+                    ${d.ocrPagesCount > 0 ? `<span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-700 dark:text-violet-300">OCR ${d.ocrPagesCount}/${d.numPages}</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${d.numPages} පිටු • ${formatSize(d.sizeBytes)}</p>
+                </div>
+                <button type="button" class="del-pdf-btn w-9 h-9 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center shrink-0 transition cursor-pointer" title="මකන්න">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              </div>
+              ${isAct ? `
+                <div class="mt-2 pt-2 border-t border-blue-200/70 dark:border-blue-500/30 flex justify-end">
+                  <button type="button" class="close-active-btn px-3 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                    වසන්න (Close)
+                  </button>
+                </div>
+              ` : ''}
+            `;
+
+            card.addEventListener('click', (e) => {
+              if (e.target.closest('.del-pdf-btn') || e.target.closest('.close-active-btn')) return;
+              setActiveDocument(id);
+              closeDrawer();
+            });
+            card.querySelector('.del-pdf-btn').addEventListener('click', (e) => {
+              e.stopPropagation();
+              removeDocument(id);
+            });
+            const closeBtn = card.querySelector('.close-active-btn');
+            if (closeBtn) {
+              closeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeActiveDocument();
+              });
+            }
+            frag.appendChild(card);
+          });
+          dom.savedPdfList.innerHTML = '';
+          dom.savedPdfList.appendChild(frag);
+        }
+
+        dom.welcomeSavedSection.classList.toggle('hidden', count === 0);
+        if (count > 0) {
+          const wFrag = document.createDocumentFragment();
+          state.docOrder.forEach((id) => {
+            const d = state.docs.get(id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 hover:bg-blue-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-left transition cursor-pointer';
+            btn.innerHTML = `
+              <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(d.name)}</span>
+              <span class="text-[10px] font-bold text-blue-600 dark:text-blue-400 shrink-0">${d.numPages} පිටු</span>
+            `;
+            btn.addEventListener('click', () => setActiveDocument(id));
+            wFrag.appendChild(btn);
+          });
+          dom.welcomeSavedList.innerHTML = '';
+          dom.welcomeSavedList.appendChild(wFrag);
+        }
+      }
+
+      // ==================== 7. PDF RENDERING (FIT-WIDTH & ZERO LEFT-EDGE CLIP) ====================
+      function buildActiveDocPages(doc) {
+        dom.pagesWrapper.innerHTML = '';
+
+        state.observers.render = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) renderPdfPage(doc.id, Number(entry.target.dataset.pageNum));
+            });
+          },
+          { root: dom.viewerContainer, rootMargin: '650px 0px' }
+        );
+
+        state.observers.track = new IntersectionObserver(
+          (entries) => {
+            let bestPage = state.currentPage;
+            let bestRatio = 0;
+            entries.forEach((entry) => {
+              if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
+                bestRatio = entry.intersectionRatio;
+                bestPage = Number(entry.target.dataset.pageNum);
+              }
+            });
+            if (bestRatio > 0) state.currentPage = bestPage;
+          },
+          { root: dom.viewerContainer, threshold: [0.2, 0.5, 0.8] }
+        );
+
+        for (let p = 1; p <= doc.numPages; p++) {
+          const pData = doc.pagesData[p];
+          pData.renderedScale = null;
+
+          const card = document.createElement('div');
+          card.className = 'page-card relative bg-white rounded-xl overflow-hidden shadow-xl ring-1 ring-slate-300 dark:ring-slate-800 mb-4';
+          card.style.display = 'block';
+          card.style.marginLeft = 'auto';
+          card.style.marginRight = 'auto';
+          card.style.width = `${Math.round(pData.viewportBase.width * state.scale)}px`;
+          card.style.height = `${Math.round(pData.viewportBase.height * state.scale)}px`;
+          card.dataset.pageNum = p;
+
+          const pdfCanvas = document.createElement('canvas');
+          pdfCanvas.className = 'block w-full h-full';
+
+          const searchOverlay = document.createElement('div');
+          searchOverlay.className = 'absolute inset-0 w-full h-full pointer-events-none overflow-hidden';
+
+          const annotCanvas = document.createElement('canvas');
+          annotCanvas.className = 'absolute inset-0 w-full h-full pointer-events-none';
+
+          card.appendChild(pdfCanvas);
+          card.appendChild(searchOverlay);
+          card.appendChild(annotCanvas);
+          dom.pagesWrapper.appendChild(card);
+
+          pData.dom = { card, pdfCanvas, searchOverlay, annotCanvas };
+          attachAnnotationEvents(annotCanvas, doc.id, p);
+
+          state.observers.render.observe(card);
+          state.observers.track.observe(card);
+        }
+
+        applyEditToolToCanvases();
+        renderAllHighlights();
+      }
+
+      async function renderPdfPage(docId, pageNum) {
+        const doc = state.docs.get(docId);
+        if (!doc || state.activeDocId !== docId) return;
+        const pData = doc.pagesData[pageNum];
+        if (!pData || !pData.dom || pData.renderedScale === state.scale || pData.rendering) return;
+
+        pData.rendering = true;
+        try {
+          const page = await doc.pdfDoc.getPage(pageNum);
+          const vp = page.getViewport({ scale: state.scale });
+          const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+          const cssW = Math.round(vp.width);
+          const cssH = Math.round(vp.height);
+          const { card, pdfCanvas, annotCanvas } = pData.dom;
+
+          card.style.width = `${cssW}px`;
+          card.style.height = `${cssH}px`;
+          pdfCanvas.width = Math.round(cssW * dpr);
+          pdfCanvas.height = Math.round(cssH * dpr);
+
+          const ctx = pdfCanvas.getContext('2d', { alpha: false });
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+          annotCanvas.width = Math.round(cssW * dpr);
+          annotCanvas.height = Math.round(cssH * dpr);
+          redrawPageAnnotations(docId, pageNum);
+          renderPageHighlights(docId, pageNum);
+
+          pData.renderedScale = state.scale;
+        } catch (err) {
+          console.error(`Render error p.${pageNum}:`, err);
+        } finally {
+          pData.rendering = false;
+        }
+      }
+
+      function applyZoom(newScale, mode = 'custom') {
+        const doc = state.docs.get(state.activeDocId);
+        if (!doc) return;
+        state.zoomMode = mode;
+        state.scale = Math.min(Math.max(newScale, 0.35), 3.0);
+        dom.zoomPercentLabel.textContent = mode === 'fit' ? 'Fit' : `${Math.round(state.scale * 100)}%`;
+
+        for (let p = 1; p <= doc.numPages; p++) {
+          const pData = doc.pagesData[p];
+          if (!pData || !pData.dom) continue;
+          pData.renderedScale = null;
+          pData.dom.card.style.width = `${Math.round(pData.viewportBase.width * state.scale)}px`;
+          pData.dom.card.style.height = `${Math.round(pData.viewportBase.height * state.scale)}px`;
+          renderPageHighlights(doc.id, p);
+        }
+        for (let p = Math.max(1, state.currentPage - 1); p <= Math.min(doc.numPages, state.currentPage + 1); p++) {
+          renderPdfPage(doc.id, p);
+        }
+      }
+
+      // ==================== 8. GUARANTEED ALL-OCCURRENCES MULTI-STAGE SEARCH ENGINE ====================
+      function findStage1PhraseMatches(stream, normText, normMap, tokens, pageNum, source) {
+        if (!normText || !tokens.length) return [];
+        const pattern = tokens.map(escapeRegExp).join('[\\s\\-–—,:;\\/()·•]*');
+        const regex = new RegExp(pattern, 'g');
+        const out = [];
+        let m;
+        while ((m = regex.exec(normText)) !== null) {
+          if (m[0].length === 0) {
+            regex.lastIndex++;
+            continue;
+          }
+          const start = m.index;
+          const end = start + m[0].length;
+          const rects = collectMergedRects(stream, normMap, start, end);
+          if (rects.length) {
+            out.push({
+              pageNum,
+              rects,
+              matchedText: normText.slice(start, end),
+              before: normText.slice(Math.max(0, start - 22), start),
+              after: normText.slice(end, Math.min(normText.length, end + 26)),
+              source,
+            });
+          }
+        }
+        return out;
+      }
+
+      function findStage2ProximityMatches(stream, normText, normMap, tokens, pageNum, source) {
+        if (!normText || tokens.length < 2) return [];
+        const perTokenHits = tokens.map((tok) => {
+          const hits = [];
+          let pos = 0, idx;
+          while ((idx = normText.indexOf(tok, pos)) !== -1) {
+            hits.push({ start: idx, end: idx + tok.length });
+            pos = idx + 1;
+          }
+          return hits;
+        });
+        if (perTokenHits.some((arr) => arr.length === 0)) return [];
+
+        const out = [];
+        const usedWindows = [];
+        const WINDOW = 140;
+
+        for (const anchor of perTokenHits[0]) {
+          const matchedSpans = [anchor];
+          let allFound = true;
+          for (let t = 1; t < perTokenHits.length; t++) {
+            let best = null, bestDist = Infinity;
+            for (const cand of perTokenHits[t]) {
+              const dist = Math.abs(cand.start - anchor.start);
+              if (dist <= WINDOW && dist < bestDist) {
+                bestDist = dist;
+                best = cand;
+              }
+            }
+            if (!best) { allFound = false; break; }
+            matchedSpans.push(best);
+          }
+          if (!allFound) continue;
+
+          const minStart = Math.min(...matchedSpans.map((s) => s.start));
+          const maxEnd = Math.max(...matchedSpans.map((s) => s.end));
+          if (usedWindows.some((w) => minStart < w.end && maxEnd > w.start)) continue;
+          usedWindows.push({ start: minStart, end: maxEnd });
+
+          const allRects = [];
+          for (const sp of matchedSpans) {
+            allRects.push(...collectMergedRects(stream, normMap, sp.start, sp.end));
+          }
+          if (allRects.length) {
+            out.push({
+              pageNum,
+              rects: allRects,
+              matchedText: normText.slice(minStart, Math.min(maxEnd, minStart + 60)),
+              before: normText.slice(Math.max(0, minStart - 16), minStart),
+              after: normText.slice(maxEnd, Math.min(normText.length, maxEnd + 20)),
+              source,
+            });
+          }
+        }
+        return out;
+      }
+
+      function findStage3AnyWordMatches(stream, normText, normMap, tokens, pageNum, source) {
+        if (!normText || !tokens.length) return [];
+        const uniqueTokens = Array.from(new Set(tokens)).filter((t) => t.length >= 1);
+        const pattern = uniqueTokens.map(escapeRegExp).join('|');
+        const regex = new RegExp(pattern, 'g');
+        const out = [];
+        let m;
+        while ((m = regex.exec(normText)) !== null) {
+          if (m[0].length === 0) { regex.lastIndex++; continue; }
+          const start = m.index;
+          const end = start + m[0].length;
+          const rects = collectMergedRects(stream, normMap, start, end);
+          if (rects.length) {
+            out.push({
+              pageNum,
+              rects,
+              matchedText: normText.slice(start, end),
+              before: normText.slice(Math.max(0, start - 20), start),
+              after: normText.slice(end, Math.min(normText.length, end + 24)),
+              source,
+            });
+          }
+        }
+        return out;
+      }
+
+      function findFuzzyMatches(stream, normText, normMap, normQ, pageNum, source) {
+        if (!normText || normQ.length < 2) return [];
+        const out = [];
+        const tokenReg = /\S+/g;
+        let m;
+        while ((m = tokenReg.exec(normText)) !== null) {
+          const word = m[0];
+          const maxLen = Math.max(normQ.length, word.length);
+          const sim = (1 - levenshtein(normQ, word) / maxLen) * 100;
+          if (sim >= 75) {
+            const rects = collectMergedRects(stream, normMap, m.index, m.index + word.length);
+            if (rects.length) {
+              out.push({
+                pageNum,
+                rects,
+                matchedText: word,
+                before: normText.slice(Math.max(0, m.index - 20), m.index),
+                after: normText.slice(m.index + word.length, Math.min(normText.length, m.index + word.length + 24)),
+                source,
+              });
+            }
+          }
+        }
+        return out;
+      }
+
+      function runStageAcrossDoc(doc, stageFn) {
+        const smartOn = state.settings.sinhalaSmart;
+        const allMatches = [];
+
+        for (let p = 1; p <= doc.numPages; p++) {
+          const pData = doc.pagesData[p];
+          if (!pData) continue;
+
+          const pageMatches = [];
+
+          // 1. PDF Text Stream
+          if (pData.pdfStream && pData.pdfStream.chars.length) {
+            const { normText, normMap } = buildNormalizedIndex(pData.pdfStream, smartOn);
+            pageMatches.push(...stageFn(pData.pdfStream, normText, normMap, p, 'pdf'));
+          }
+
+          // 2. OCR Stream (ONLY skip if spatially overlapping an existing PDF match with IoU > 0.40)
+          if (pData.ocrStream && pData.ocrStream.chars.length) {
+            const { normText, normMap } = buildNormalizedIndex(pData.ocrStream, smartOn);
+            const ocrHits = stageFn(pData.ocrStream, normText, normMap, p, 'ocr');
+            for (const oh of ocrHits) {
+              const overlaps = pageMatches.some((pm) =>
+                pm.rects.some((pr) => oh.rects.some((or) => rectsOverlapIoU(pr, or)))
+              );
+              if (!overlaps) pageMatches.push(oh);
+            }
+          }
+
+          // Natural visual reading order on page
+          pageMatches.sort((a, b) => {
+            const ra = a.rects[0], rb = b.rects[0];
+            if (Math.abs(ra.y - rb.y) > 1.2) return ra.y - rb.y;
+            return ra.x - rb.x;
+          });
+
+          allMatches.push(...pageMatches);
+        }
+
+        return allMatches;
+      }
+
+      function runUnifiedSearch() {
+        const rawQuery = dom.searchInput.value;
+        state.search.query = rawQuery;
+        dom.clearSearchBtn.classList.toggle('hidden', rawQuery.length === 0);
+
+        const doc = state.docs.get(state.activeDocId);
+        const smartOn = state.settings.sinhalaSmart;
+        const normQ = normalizeQueryStr(rawQuery, smartOn);
+
+        if (!doc || !normQ) {
+          state.search.matches = [];
+          state.search.activeIndex = -1;
+          state.search.modeLabel = '';
+          dom.matchNavBar.classList.add('hidden');
+          closeMatchSheet();
+          renderAllHighlights();
+          return;
+        }
+
+        const tokens = normQ.split(' ').filter(Boolean);
+        let modeLabel = '';
+
+        // Stage 1: Exact / Smart Phrase Match across items & line breaks (ALL occurrences)
+        let matches = runStageAcrossDoc(doc, (stream, normText, normMap, p, src) =>
+          findStage1PhraseMatches(stream, normText, normMap, tokens, p, src)
+        );
+
+        // Stage 2: Automatic Proximity Multi-Word Fallback (if multi-word query yielded 0 in Stage 1)
+        if (matches.length === 0 && tokens.length >= 2) {
+          matches = runStageAcrossDoc(doc, (stream, normText, normMap, p, src) =>
+            findStage2ProximityMatches(stream, normText, normMap, tokens, p, src)
+          );
+          if (matches.length > 0) modeLabel = 'ආසන්න ගැළපීම්';
+        }
+
+        // Stage 3: Automatic Individual Word Fallback (if Stage 2 also yielded 0)
+        if (matches.length === 0 && tokens.length >= 2) {
+          matches = runStageAcrossDoc(doc, (stream, normText, normMap, p, src) =>
+            findStage3AnyWordMatches(stream, normText, normMap, tokens, p, src)
+          );
+          if (matches.length > 0) modeLabel = 'වචන වෙන්ව ගැළපීම්';
+        }
+
+        // Optional Fuzzy Fallback (when Fuzzy toggle is ON and still 0 matches)
+        if (matches.length === 0 && state.settings.fuzzySearch) {
+          matches = runStageAcrossDoc(doc, (stream, normText, normMap, p, src) =>
+            findFuzzyMatches(stream, normText, normMap, normQ, p, src)
+          );
+          if (matches.length > 0) modeLabel = 'Fuzzy ගැළපීම්';
+        }
+
+        // Assign unique IDs
+        matches.forEach((m, idx) => { m.id = idx; });
+
+        state.search.matches = matches;
+        state.search.activeIndex = matches.length > 0 ? 0 : -1;
+        state.search.modeLabel = modeLabel;
+
+        updateNavigatorUI();
+        renderMatchListSheet();
+        renderAllHighlights();
+
+        if (matches.length > 0) {
+          focusMatch(0, true);
+        }
+      }
+
+      function updateNavigatorUI() {
+        const total = state.search.matches.length;
+        const active = state.search.activeIndex;
+        const doc = state.docs.get(state.activeDocId);
+
+        dom.matchNavBar.classList.remove('hidden');
+        dom.navCounterBadge.textContent = total > 0 ? `${active + 1} / ${total}` : '0 ප්‍රතිඵල';
+        dom.navPageBadge.textContent = total > 0 ? `පිටුව ${state.search.matches[active].pageNum}` : 'Deep Scan කරන්න';
+
+        if (state.search.modeLabel) {
+          dom.navModePill.textContent = state.search.modeLabel;
+          dom.navModePill.classList.remove('hidden');
+        } else {
+          dom.navModePill.classList.add('hidden');
+        }
+
+        const showDeepScanCta = total === 0 && doc && !doc.isDemo;
+        dom.navDeepScanBtn.classList.toggle('hidden', !showDeepScanCta);
+        dom.navSkipControls.classList.toggle('hidden', showDeepScanCta);
+
+        dom.prevMatchBtn.disabled = total === 0;
+        dom.nextMatchBtn.disabled = total === 0;
+        dom.toggleMatchListBtn.disabled = total === 0;
+      }
+
+      function renderAllHighlights() {
+        const doc = state.docs.get(state.activeDocId);
+        if (!doc) return;
+        for (let p = 1; p <= doc.numPages; p++) renderPageHighlights(doc.id, p);
+      }
+
+      function renderPageHighlights(docId, pageNum) {
+        if (state.activeDocId !== docId) return;
+        const pData = state.docs.get(docId)?.pagesData[pageNum];
+        if (!pData || !pData.dom) return;
+
+        const overlay = pData.dom.searchOverlay;
+        overlay.innerHTML = '';
+
+        const pageMatches = state.search.matches.filter((m) => m.pageNum === pageNum);
+        if (!pageMatches.length) return;
+
+        const activeMatch = state.search.matches[state.search.activeIndex];
+        const frag = document.createDocumentFragment();
+
+        for (const m of pageMatches) {
+          const isAct = activeMatch && activeMatch.id === m.id;
+          m.rects.forEach((r, idx) => {
+            const box = document.createElement('div');
+            if (idx === 0) box.id = `hl-match-${m.id}`;
+            box.style.left = `${r.x.toFixed(3)}%`;
+            box.style.top = `${r.y.toFixed(3)}%`;
+            box.style.width = `${r.w.toFixed(3)}%`;
+            box.style.height = `${r.h.toFixed(3)}%`;
+
+            if (isAct) {
+              box.style.backgroundColor = 'rgba(255, 107, 0, 0.45)';
+              box.style.border = '2px solid #ff6b00';
+              box.className = 'absolute rounded-sm animate-activeMatchPulse z-10';
+            } else {
+              box.style.backgroundColor = 'rgba(255, 230, 0, 0.38)';
+              box.style.border = '1px solid rgba(234, 179, 8, 0.6)';
+              box.className = 'absolute rounded-sm';
+            }
+            frag.appendChild(box);
+          });
+        }
+        overlay.appendChild(frag);
+      }
+
+      function renderMatchListSheet() {
+        const matches = state.search.matches;
+        dom.matchSheetTitle.textContent = `සෙවුම් ප්‍රතිඵල (${matches.length})`;
+        dom.matchSheetBody.innerHTML = '';
+        if (!matches.length) return;
+
+        const frag = document.createDocumentFragment();
+        matches.forEach((m, idx) => {
+          const isAct = idx === state.search.activeIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.idx = idx;
+          btn.className = `w-full text-left p-3 rounded-2xl border transition cursor-pointer ${
+            isAct
+              ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-400 dark:border-blue-500'
+              : 'bg-slate-50 dark:bg-slate-950/70 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">#${idx + 1} • පිටුව ${m.pageNum}</span>
+              ${m.source === 'ocr' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-600 dark:text-violet-300">OCR</span>' : ''}
+            </div>
+            <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed break-words">
+              <span class="text-slate-400">${m.before ? '…' + escapeHtml(m.before) : ''}</span><mark class="bg-orange-400/40 text-slate-900 dark:text-orange-200 font-bold px-1 rounded">${escapeHtml(m.matchedText)}</mark><span class="text-slate-400">${m.after ? escapeHtml(m.after) + '…' : ''}</span>
+            </p>
+          `;
+          btn.addEventListener('click', () => {
+            focusMatch(idx, true);
+            closeMatchSheet();
+          });
+          frag.appendChild(btn);
+        });
+        dom.matchSheetBody.appendChild(frag);
+      }
+
+      async function focusMatch(idx, smooth = true) {
+        const matches = state.search.matches;
+        if (!matches.length) return;
+
+        const wrapped = ((idx % matches.length) + matches.length) % matches.length;
+        const prev = matches[state.search.activeIndex];
+        state.search.activeIndex = wrapped;
+        const target = matches[wrapped];
+
+        updateNavigatorUI();
+
+        dom.matchSheetBody.querySelectorAll('button[data-idx]').forEach((el) => {
+          const isAct = Number(el.dataset.idx) === wrapped;
+          el.className = `w-full text-left p-3 rounded-2xl border transition cursor-pointer ${
+            isAct
+              ? 'bg-blue-50 dark:bg-blue-600/20 border-blue-400 dark:border-blue-500'
+              : 'bg-slate-50 dark:bg-slate-950/70 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800'
+          }`;
+        });
+
+        if (prev && prev.pageNum !== target.pageNum) {
+          renderPageHighlights(state.activeDocId, prev.pageNum);
+        }
+
+        await renderPdfPage(state.activeDocId, target.pageNum);
+        renderPageHighlights(state.activeDocId, target.pageNum);
+
+        const box = document.getElementById(`hl-match-${target.id}`);
+        if (box) {
+          box.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center', inline: 'center' });
+        }
+      }
+
+      // ==================== 9. HYBRID OCR (TESSERACT.JS v5 sin+eng -> UNIFIED STREAM) ====================
+      function loadTesseract() {
+        return new Promise((resolve, reject) => {
+          if (window.Tesseract) return resolve(window.Tesseract);
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+          s.onload = () => resolve(window.Tesseract);
+          s.onerror = () => reject(new Error('Tesseract CDN load failed'));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function runDeepScan(pageNumbers) {
+        const doc = state.docs.get(state.activeDocId);
+        if (!doc || state.ocr.running || !pageNumbers.length) return;
+
+        closeDrawer();
+        state.ocr.running = true;
+        state.ocr.cancelled = false;
+        dom.drawerScanPageBtn.disabled = true;
+        dom.drawerScanAllBtn.disabled = true;
+        dom.ocrProgressBar.classList.remove('hidden');
+        dom.ocrStatusText.textContent = 'Sinhala + English OCR Engine සූදානම් වෙමින්...';
+        dom.ocrPercentText.textContent = '0%';
+        dom.ocrFill.style.width = '6%';
+
+        let worker = null;
+        try {
+          const Tesseract = await loadTesseract();
+          if (state.ocr.cancelled) throw new Error('CANCELLED');
+
+          worker = await Tesseract.createWorker('sin+eng', 1, {
+            logger: (m) => {
+              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                dom.ocrPercentText.textContent = `${Math.round(m.progress * 100)}%`;
+              }
+            },
+          });
+
+          let totalWords = 0;
+          for (let i = 0; i < pageNumbers.length; i++) {
+            if (state.ocr.cancelled) throw new Error('CANCELLED');
+            const p = pageNumbers[i];
+
+            dom.ocrStatusText.textContent = `Deep Scan: පිටුව ${p} (${i + 1}/${pageNumbers.length}) — සිංහල + Eng...`;
+            dom.ocrFill.style.width = `${Math.max(10, Math.round((i / pageNumbers.length) * 100))}%`;
+
+            const page = await doc.pdfDoc.getPage(p);
+            const vp = page.getViewport({ scale: 2.4 });
+            const off = document.createElement('canvas');
+            off.width = Math.round(vp.width);
+            off.height = Math.round(vp.height);
+            await page.render({ canvasContext: off.getContext('2d', { alpha: false }), viewport: vp }).promise;
+
+            const { data } = await worker.recognize(off);
+            if (state.ocr.cancelled) throw new Error('CANCELLED');
+
+            // Convert OCR word boxes into the EXACT SAME unified stream format!
+            const ocrItems = [];
+            if (data && Array.isArray(data.words)) {
+              for (const w of data.words) {
+                const txt = (w.text || '').trim();
+                if (!txt || !w.bbox) continue;
+                const hPct = ((w.bbox.y1 - w.bbox.y0) / off.height) * 100;
+                ocrItems.push({
+                  str: txt,
+                  x: (w.bbox.x0 / off.width) * 100,
+                  y: (w.bbox.y0 / off.height) * 100,
+                  w: ((w.bbox.x1 - w.bbox.x0) / off.width) * 100,
+                  h: hPct,
+                  fontSizePx: Math.max(12, w.bbox.y1 - w.bbox.y0),
+                });
+                totalWords++;
+              }
+            }
+
+            doc.pagesData[p].ocrStream = buildUnifiedStreamFromItems(ocrItems);
+            dom.ocrFill.style.width = `${Math.round(((i + 1) / pageNumbers.length) * 100)}%`;
+          }
+
+          let scannedCount = 0;
+          for (let p = 1; p <= doc.numPages; p++) {
+            if (doc.pagesData[p].ocrStream && doc.pagesData[p].ocrStream.chars.length > 0) scannedCount++;
+          }
+          doc.ocrPagesCount = scannedCount;
+          await persistDoc(doc);
+          updateLibraryUI();
+
+          showToast(`Deep Scan සම්පූර්ණයි! වචන ${totalWords} ක් කියෙව්වා.`, 'success', 4000);
+          if (state.search.query.trim()) runUnifiedSearch();
+        } catch (err) {
+          if (err && err.message === 'CANCELLED') {
+            showToast('Deep Scan නවත්වනු ලැබුවා.', 'info');
+          } else {
+            console.error('OCR error:', err);
+            showToast('OCR දෝෂයක් ඇතිවුණා. Internet සම්බන්ධතාව පරීක්ෂා කරන්න.', 'error', 4200);
+          }
+        } finally {
+          if (worker) { try { await worker.terminate(); } catch (_) {} }
+          state.ocr.running = false;
+          dom.drawerScanPageBtn.disabled = !state.activeDocId;
+          dom.drawerScanAllBtn.disabled = !state.activeDocId;
+          dom.ocrProgressBar.classList.add('hidden');
+        }
+      }
+
+      // ==================== 10. EDIT MODE & PDF EXPORT ====================
+      function setEditMode(on) {
+        state.edit.active = Boolean(on);
+        dom.editModeToggle.checked = state.edit.active;
+        dom.floatingEditBar.classList.toggle('hidden', !state.edit.active);
+        if (!state.edit.active) setEditTool('view');
+        else setEditTool('highlight');
+      }
+
+      function setEditTool(tool) {
+        state.edit.tool = tool;
+        document.querySelectorAll('.edit-tool-btn').forEach((btn) => {
+          const act = btn.dataset.tool === tool;
+          btn.className = act
+            ? 'edit-tool-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white transition cursor-pointer'
+            : 'edit-tool-btn min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition cursor-pointer';
+        });
+        applyEditToolToCanvases();
+      }
+
+      function applyEditToolToCanvases() {
+        const doc = state.docs.get(state.activeDocId);
+        if (!doc) return;
+        const editing = state.edit.active && state.edit.tool !== 'view';
+        const cursors = { view: 'cursor-default', highlight: 'cursor-crosshair', pen: 'cursor-crosshair', text: 'cursor-text' };
+        for (let p = 1; p <= doc.numPages; p++) {
+          const c = doc.pagesData[p]?.dom?.annotCanvas;
+          if (!c) continue;
+          c.className = `absolute inset-0 w-full h-full ${editing ? `pointer-events-auto touch-none ${cursors[state.edit.tool]}` : 'pointer-events-none'}`;
+        }
+      }
+
+      function attachAnnotationEvents(canvas, docId, pageNum) {
+        let drawing = false;
+        let draft = null;
+
+        const normPos = (e) => {
+          const r = canvas.getBoundingClientRect();
+          return {
+            x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+            y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+          };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (!state.edit.active || state.edit.tool === 'view') return;
+          e.preventDefault();
+          const { x, y } = normPos(e);
+
+          if (state.edit.tool === 'text') {
+            state.edit.pendingText = { docId, pageNum, x, y };
+            dom.textModalInput.value = '';
+            dom.textModal.classList.remove('hidden');
+            setTimeout(() => dom.textModalInput.focus(), 50);
+            return;
+          }
+
+          canvas.setPointerCapture(e.pointerId);
+          drawing = true;
+          if (state.edit.tool === 'highlight') {
+            draft = { type: 'highlight', x, y, w: 0, h: 0, color: state.edit.color, alpha: 0.38 };
+          } else if (state.edit.tool === 'pen') {
+            const baseW = state.docs.get(docId)?.pagesData[pageNum]?.viewportBase.width || 600;
+            draft = { type: 'pen', points: [{ x, y }], color: state.edit.color, widthNorm: 3 / baseW };
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing || !draft) return;
+          e.preventDefault();
+          const { x, y } = normPos(e);
+          if (draft.type === 'highlight') {
+            draft.w = x - draft.x;
+            draft.h = y - draft.y;
+          } else if (draft.type === 'pen') {
+            draft.points.push({ x, y });
+          }
+          redrawPageAnnotations(docId, pageNum, draft);
+        });
+
+        const endDraw = () => {
+          if (!drawing || !draft) return;
+          drawing = false;
+          let ok = false;
+          if (draft.type === 'highlight') {
+            if (draft.w < 0) { draft.x += draft.w; draft.w = Math.abs(draft.w); }
+            if (draft.h < 0) { draft.y += draft.h; draft.h = Math.abs(draft.h); }
+            ok = draft.w > 0.005 && draft.h > 0.005;
+          } else if (draft.type === 'pen') {
+            ok = draft.points.length >= 2;
+          }
+          if (ok) {
+            const doc = state.docs.get(docId);
+            doc.pagesData[pageNum].annotations.push(draft);
+            state.edit.undoStack.push({ docId, pageNum });
+            persistDoc(doc);
+          }
+          draft = null;
+          redrawPageAnnotations(docId, pageNum);
+        };
+
+        canvas.addEventListener('pointerup', endDraw);
+        canvas.addEventListener('pointercancel', endDraw);
+      }
+
+      function drawAnnotations(ctx, list, w, h) {
+        ctx.clearRect(0, 0, w, h);
+        for (const a of list) {
+          ctx.save();
+          if (a.type === 'highlight') {
+            ctx.globalAlpha = a.alpha ?? 0.38;
+            ctx.fillStyle = a.color;
+            ctx.fillRect(a.x * w, a.y * h, a.w * w, a.h * h);
+          } else if (a.type === 'pen' && a.points.length >= 2) {
+            ctx.strokeStyle = a.color;
+            ctx.lineWidth = Math.max(1.5, a.widthNorm * w);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(a.points[0].x * w, a.points[0].y * h);
+            for (let i = 1; i < a.points.length; i++) ctx.lineTo(a.points[i].x * w, a.points[i].y * h);
+            ctx.stroke();
+          } else if (a.type === 'text' && a.text) {
+            const fs = Math.max(12, a.fontSizeNorm * w);
+            ctx.font = `600 ${fs}px "Noto Sans Sinhala", "Inter", sans-serif`;
+            ctx.fillStyle = a.color;
+            ctx.textBaseline = 'top';
+            a.text.split('\n').forEach((ln, idx) => ctx.fillText(ln, a.x * w, a.y * h + idx * fs * 1.3));
+          }
+          ctx.restore();
+        }
+      }
+
+      function redrawPageAnnotations(docId, pageNum, draft = null) {
+        const pData = state.docs.get(docId)?.pagesData[pageNum];
+        if (!pData || !pData.dom) return;
+        const c = pData.dom.annotCanvas;
+        drawAnnotations(c.getContext('2d'), draft ? [...pData.annotations, draft] : pData.annotations, c.width, c.height);
+      }
+
+      function commitTextModal() {
+        const spot = state.edit.pendingText;
+        const txt = dom.textModalInput.value.trim();
+        dom.textModal.classList.add('hidden');
+        state.edit.pendingText = null;
+        if (!spot || !txt) return;
+
+        const doc = state.docs.get(spot.docId);
+        if (!doc) return;
+        const baseW = doc.pagesData[spot.pageNum].viewportBase.width || 600;
+        doc.pagesData[spot.pageNum].annotations.push({
+          type: 'text',
+          x: spot.x,
+          y: spot.y,
+          text: txt,
+          color: state.edit.color,
+          fontSizeNorm: 20 / baseW,
+        });
+        state.edit.undoStack.push({ docId: spot.docId, pageNum: spot.pageNum });
+        redrawPageAnnotations(spot.docId, spot.pageNum);
+        persistDoc(doc);
+      }
+
+      function undoLastEdit() {
+        if (!state.edit.undoStack.length) return showToast('Undo කරන්න Edits නැහැ.', 'info', 1800);
+        const last = state.edit.undoStack.pop();
+        const doc = state.docs.get(last.docId);
+        if (doc && doc.pagesData[last.pageNum]?.annotations.length) {
+          doc.pagesData[last.pageNum].annotations.pop();
+          redrawPageAnnotations(last.docId, last.pageNum);
+          persistDoc(doc);
+        }
+      }
+
+      async function saveEditedPdf() {
+        const doc = state.docs.get(state.activeDocId);
+        if (!doc) return;
+        try {
+          dom.saveEditedPdfBtn.disabled = true;
+          showToast('Edited PDF එක සකසමින්...', 'info', 2200);
+          const pdfLibDoc = await PDFLib.PDFDocument.load(doc.rawBytes, { ignoreEncryption: true });
+          const pages = pdfLibDoc.getPages();
+
+          for (let p = 1; p <= doc.numPages; p++) {
+            const annots = doc.pagesData[p]?.annotations || [];
+            if (!annots.length) continue;
+            const pdfPage = pages[p - 1];
+            const { width, height } = pdfPage.getSize();
+            const dpiScale = Math.min(2.5, 2200 / Math.max(width, height));
+
+            const off = document.createElement('canvas');
+            off.width = Math.round(width * dpiScale);
+            off.height = Math.round(height * dpiScale);
+            drawAnnotations(off.getContext('2d'), annots, off.width, off.height);
+
+            const pngImg = await pdfLibDoc.embedPng(off.toDataURL('image/png'));
+            pdfPage.drawImage(pngImg, { x: 0, y: 0, width, height });
+          }
+
+          const outBytes = await pdfLibDoc.save();
+          const url = URL.createObjectURL(new Blob([outBytes], { type: 'application/pdf' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${doc.name.replace(/\.pdf$/i, '')}_edited.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast('Edited PDF එක Download වුණා!', 'success', 3500);
+        } catch (err) {
+          console.error('Save PDF error:', err);
+          showToast('PDF Save කිරීමේදී දෝෂයක් ඇතිවුණා.', 'error');
+        } finally {
+          dom.saveEditedPdfBtn.disabled = false;
+        }
+      }
+
+      // ==================== 11. EVENT LISTENERS ====================
+      function triggerPdfUpload() {
+        dom.globalFileInput.value = '';
+        dom.globalFileInput.click();
+      }
+
+      dom.topAddPdfBtn.addEventListener('click', triggerPdfUpload);
+      dom.welcomeOpenBtn.addEventListener('click', triggerPdfUpload);
+      dom.drawerAddPdfBtn.addEventListener('click', triggerPdfUpload);
+
+      dom.globalFileInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+        closeDrawer();
+        for (const f of files) {
+          await loadPdfDocument(await f.arrayBuffer(), f.name);
+        }
+        showToast(files.length === 1 ? `"${files[0].name}" එක් කළා!` : `PDF ගොනු ${files.length} ක් එක් කළා!`, 'success', 3000);
+      });
+
+      ['dragenter', 'dragover'].forEach((ev) => window.addEventListener(ev, (e) => e.preventDefault()));
+      window.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        const files = Array.from(e.dataTransfer?.files || []).filter(
+          (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+        );
+        if (!files.length) return;
+        for (const f of files) await loadPdfDocument(await f.arrayBuffer(), f.name);
+      });
+
+      dom.welcomeDemoBtn.addEventListener('click', loadDemoPdf);
+      dom.drawerDemoBtn.addEventListener('click', loadDemoPdf);
+
+      dom.menuBtn.addEventListener('click', () => openDrawer('library'));
+      dom.closeDrawerBtn.addEventListener('click', closeDrawer);
+      dom.drawerBackdrop.addEventListener('click', closeDrawer);
+      dom.settingsToggleBtn.addEventListener('click', () => {
+        setDrawerView(state.drawerView === 'settings' ? 'library' : 'settings');
+      });
+      dom.backToLibraryBtn.addEventListener('click', () => setDrawerView('library'));
+
+      const scanCurrentPage = () => runDeepScan([state.currentPage]);
+      const scanAllPages = () => {
+        const doc = state.docs.get(state.activeDocId);
+        if (doc) runDeepScan(Array.from({ length: doc.numPages }, (_, i) => i + 1));
+      };
+      dom.drawerScanPageBtn.addEventListener('click', scanCurrentPage);
+      dom.drawerScanAllBtn.addEventListener('click', scanAllPages);
+      dom.navDeepScanBtn.addEventListener('click', scanCurrentPage);
+      dom.cancelOcrBtn.addEventListener('click', () => { state.ocr.cancelled = true; });
+
+      // Search Input (180ms debounce + immediate on Enter)
+      let searchTimer = null;
+      dom.searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(runUnifiedSearch, 180);
+      });
+      dom.searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(searchTimer);
+          if (dom.searchInput.value !== state.search.query) {
+            runUnifiedSearch();
+          } else if (state.search.matches.length) {
+            focusMatch(state.search.activeIndex + (e.shiftKey ? -1 : 1), true);
+          } else {
+            runUnifiedSearch();
+          }
+        }
+      });
+      dom.clearSearchBtn.addEventListener('click', () => {
+        dom.searchInput.value = '';
+        runUnifiedSearch();
+        dom.searchInput.focus();
+      });
+
+      dom.prevMatchBtn.addEventListener('click', () => focusMatch(state.search.activeIndex - 1, true));
+      dom.nextMatchBtn.addEventListener('click', () => focusMatch(state.search.activeIndex + 1, true));
+      dom.toggleMatchListBtn.addEventListener('click', () => (state.search.sheetOpen ? closeMatchSheet() : openMatchSheet()));
+      dom.closeMatchSheetBtn.addEventListener('click', closeMatchSheet);
+      dom.matchSheetBackdrop.addEventListener('click', closeMatchSheet);
+
+      // Settings Controls
+      dom.fontSizeSlider.addEventListener('input', (e) => applyFontSize(e.target.value));
+      dom.sinhalaSmartToggle.addEventListener('change', (e) => {
+        state.settings.sinhalaSmart = e.target.checked;
+        FocusDB.setMeta('settings', state.settings);
+        runUnifiedSearch();
+      });
+      dom.fuzzyToggle.addEventListener('change', (e) => {
+        state.settings.fuzzySearch = e.target.checked;
+        FocusDB.setMeta('settings', state.settings);
+        runUnifiedSearch();
+      });
+
+      dom.zoomInBtn.addEventListener('click', () => applyZoom(state.scale + 0.2, 'custom'));
+      dom.zoomOutBtn.addEventListener('click', () => applyZoom(state.scale - 0.2, 'custom'));
+      dom.fitWidthBtn.addEventListener('click', () => {
+        const doc = state.docs.get(state.activeDocId);
+        if (!doc) return;
+        computeFitWidthScale(doc);
+        applyZoom(state.scale, 'fit');
+      });
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const doc = state.docs.get(state.activeDocId);
+          if (doc && state.zoomMode === 'fit') {
+            computeFitWidthScale(doc);
+            applyZoom(state.scale, 'fit');
+          }
+        }, 180);
+      });
+
+      dom.themeToggleBtn.addEventListener('click', () => applyTheme(!state.settings.darkMode));
+
+      dom.clearStorageBtn.addEventListener('click', () => {
+        if (!state.docOrder.length) return showToast('මකන්න PDF ගොනු නැහැ.', 'info', 2000);
+        openConfirm(
+          'සියලුම PDF මකන්නද?',
+          'ඔයාගේ Local Storage එකේ Save වෙලා තියෙන සියලුම PDF ගොනු, OCR දත්ත සහ Edits ඉවත් වෙනවා.',
+          async () => {
+            await FocusDB.clearAllPdfs();
+            state.docs.clear();
+            state.docOrder = [];
+            state.edit.undoStack = [];
+            await closeActiveDocument();
+            showToast('සියලුම PDF ගොනු ඉවත් කළා.', 'info', 2500);
+          }
+        );
+      });
+
+      // Edit Mode
+      dom.editModeToggle.addEventListener('change', (e) => {
+        setEditMode(e.target.checked);
+        if (e.target.checked) closeDrawer();
+      });
+      dom.closeEditBarBtn.addEventListener('click', () => setEditMode(false));
+      document.querySelectorAll('.edit-tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setEditTool(btn.dataset.tool));
+      });
+      dom.editColorPicker.addEventListener('input', (e) => { state.edit.color = e.target.value; });
+      dom.undoEditBtn.addEventListener('click', undoLastEdit);
+      dom.saveEditedPdfBtn.addEventListener('click', saveEditedPdf);
+
+      // Modals
+      dom.textModalCancel.addEventListener('click', () => { dom.textModal.classList.add('hidden'); state.edit.pendingText = null; });
+      dom.textModalConfirm.addEventListener('click', commitTextModal);
+      dom.textModalInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitTextModal(); }
+      });
+
+      dom.confirmCancelBtn.addEventListener('click', () => { dom.confirmModal.classList.add('hidden'); state.confirmCallback = null; });
+      dom.confirmOkBtn.addEventListener('click', () => {
+        dom.confirmModal.classList.add('hidden');
+        if (state.confirmCallback) state.confirmCallback();
+        state.confirmCallback = null;
+      });
+
+      // Global Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          dom.searchInput.focus();
+          dom.searchInput.select();
+        } else if (e.key === 'Escape') {
+          dom.textModal.classList.add('hidden');
+          dom.confirmModal.classList.add('hidden');
+          closeDrawer();
+          closeMatchSheet();
+        }
+      });
+
+      // ==================== 12. BOOT & RESTORE FROM INDEXEDDB ====================
+      (async function boot() {
+        const savedSettings = await FocusDB.getMeta('settings');
+        if (savedSettings) state.settings = { ...state.settings, ...savedSettings };
+
+        applyFontSize(state.settings.fontSize, false);
+        applyTheme(state.settings.darkMode, false);
+        dom.sinhalaSmartToggle.checked = state.settings.sinhalaSmart;
+        dom.fuzzyToggle.checked = state.settings.fuzzySearch;
+
+        const savedPdfs = await FocusDB.getAllPdfs();
+        if (!savedPdfs.length) return;
+
+        savedPdfs.sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0));
+        const lastActiveId = await FocusDB.getMeta('lastActiveDocId');
+        const targetId = savedPdfs.some((p) => p.id === lastActiveId) ? lastActiveId : null;
+
+        for (const rec of savedPdfs) {
+          await loadPdfDocument(rec.rawBytes, rec.name, {
+            id: rec.id,
+            isDemo: rec.isDemo,
+            prebuiltStreams: rec.prebuiltStreams,
+            restoredOcrStreams: rec.restoredOcrStreams,
+            restoredAnnotations: rec.restoredAnnotations,
+            silent: rec.id !== targetId,
+            skipSave: true,
+          });
+        }
+        updateLibraryUI();
+      })();
+    })();
+  </script>
+</body>
+</html>
